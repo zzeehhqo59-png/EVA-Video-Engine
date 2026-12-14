@@ -35,6 +35,10 @@ def validate_text_assets(doc):
     strings=[("ประลองครั้งแรก",True),("EVA / ANIMATION TEST",False),("จบฉากทดลอง",False)]
     strings.extend((subtitle(NAMES[line["character"]],line["display_text"]),False)
                    for scene in doc["scenes"] for line in scene["dialogue"])
+    # Validate all character labels before rendering any preview frames.
+    for p in PROFILES.values():
+        strings.extend([(p.name,True),(p.name,False),(p.costume.upper(),False),
+                        (p.costume.upper()+" / "+p.hair_style.upper(),False)])
     for value,bold in strings:font(32,bold,value)
     print(f"Glyph preflight passed: {len(strings)} strings",flush=True)
 def ease(x):
@@ -287,6 +291,13 @@ def save_camera_preview(out,doc):
     sheet.save(out/"camera-shot-library.png")
     savej(out/"camera-preview-timeline.json",{"synthetic_timing":True,"fps":FPS,"shots":director.report()})
 
+def draw_character_header(d,p):
+    # Thai and Latin labels are separate font runs. Never bypass glyph checks.
+    d.rectangle((0,0,640,35),fill="#17272e")
+    text(d,(160,17),p.name,20,"#f8e7b9",bold=True)
+    d.line((320,8,320,27),fill="#657a7c",width=1)
+    text(d,(480,17),p.costume.upper(),16,"#f8e7b9")
+
 def save_character_preview(out):
     # Same renderer and animation rig as the full scene, no neural audio.
     ids=list(PROFILES);cols=3;cell_w,cell_h=360,350
@@ -309,8 +320,7 @@ def save_character_preview(out):
             sp=sprite(id,1 if i%2==0 else -1,pose,False,False,False,f,False,REST,True,
                       expression=EMOTIONS["happy" if i%2==0 else "determined"],eyelid=blink(i*24+f,id))
             sp=sp.resize((416,304),Image.Resampling.LANCZOS);im.paste(sp,(112,28),sp)
-            d=ImageDraw.Draw(im);d.rectangle((0,0,640,35),fill="#17272e")
-            text(d,(320,17),profile(id).name+" / "+profile(id).costume,20,"#f8e7b9")
+            draw_character_header(ImageDraw.Draw(im),profile(id))
             frames.append(im)
     frames[0].save(out/"character-animation-preview.gif",save_all=True,append_images=frames[1:],duration=83,loop=0,disposal=2)
 
@@ -327,11 +337,11 @@ def main():
     load_director(pre_lines,pre_starts,doc["characters"])
     mark("glyph-preflight")
     if args.preview_only:
+        save_character_preview(out)
         save_walk_preview(diag)
         save_prop_preview(out)
         save_acting_preview(out)
         save_camera_preview(out,doc)
-        save_character_preview(out)
         sheet=Image.new("RGB",(1040,760),"#e1d3b1")
         for i,(role,face,pose,tick) in enumerate([("hero",1,"idle",0),("girl",-1,"ready",0),("girl",1,"attack",6),("girl",-1,"attack",18)]):
             sp=sprite(role,face,pose,False,False,False,tick,False,REST)

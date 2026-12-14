@@ -44,4 +44,15 @@ class CharacterTests(unittest.TestCase):
             a=sprite(id,1,"idle",False,False,False,managed_props=True)
             b=sprite(id,-1,"idle",False,False,False,managed_props=True)
             self.assertEqual(a.transpose(Image.Transpose.FLIP_LEFT_RIGHT).tobytes(),b.tobytes())
+    def test_bilingual_character_preview_header(self):
+        from PIL import Image,ImageDraw
+        doc=json.loads((Path(__file__).parent/"scene.json").read_text(encoding="utf8"))
+        validate_text_assets(doc)
+        for id in PROFILES:
+            im=Image.new("RGB",(640,35),"#17272e")
+            draw_character_header(ImageDraw.Draw(im),profile(id))
+            # Both label regions must contain rendered text, not merely a separator.
+            for region in ((0,0,300,35),(340,0,640,35)):
+                colors=im.crop(region).getcolors(maxcolors=100000)
+                self.assertTrue(any(color!=(23,39,46) for count,color in colors))
 if __name__=="__main__":unittest.main()
