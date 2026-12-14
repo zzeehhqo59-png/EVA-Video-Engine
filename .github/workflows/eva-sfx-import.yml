@@ -1,0 +1,74 @@
+name: EVA one-time offline SFX import
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['tools/import_sfx_library.py','tools/sfx_offline.py','tools/activate_sfx_library.py','.github/workflows/eva-sfx-import.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eva-sfx-import-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.repository == 'zzeehhqo59-png/EVA-Video-Engine' && github.ref == 'refs/heads/eva-thai-tts-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Confirm import required
+        id: check
+        run: |
+          if test -f assets/sfx/manifest.json; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.needed == 'true'
+        with:
+          python-version: '3.11'
+      - name: Prepare audio verification tools
+        if: steps.check.outputs.needed == 'true'
+        timeout-minutes: 5
+        run: |
+          if ! command -v ffprobe || ! command -v ffmpeg; then
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 update
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 install -y --no-install-recommends ffmpeg
+          fi
+          python -m pip install --disable-pip-version-check --timeout 25 --retries 1 numpy scipy
+      - name: Import reviewed sources once
+        if: steps.check.outputs.needed == 'true'
+        timeout-minutes: 5
+        run: python -u tools/import_sfx_library.py
+      - name: Activate and verify offline playback
+        if: steps.check.outputs.needed == 'true'
+        timeout-minutes: 3
+        run: python -u tools/activate_sfx_library.py
+      - name: Commit actual audio files and activated loader to authorized branch
+        if: steps.check.outputs.needed == 'true'
+        run: |
+          set -euo pipefail
+          git fetch origin eva-thai-tts-test
+          test "$(git rev-parse origin/eva-thai-tts-test)" = "$GITHUB_SHA"
+          git add -f assets/sfx
+          git add eva_scene/recorded_sfx.py eva_scene/scene.json eva_scene/render_scene.py .github/workflows/eva-scene.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Vendor verified licensed SFX library and activate offline playback"
+          git push origin HEAD:refs/heads/eva-thai-tts-test
+          git rev-parse HEAD
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.needed == 'true'
+        with:
+          name: eva-offline-sfx-audition-not-approved
+          path: |
+            sfx-review/
+            assets/sfx/manifest.json
+            assets/sfx/ATTRIBUTION.md
+          if-no-files-found: error
+          retention-days: 7
