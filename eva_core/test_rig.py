@@ -3,7 +3,7 @@ import math,sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_scene"))
 from arm_rig import arm_joints,sword_geometry,CANVAS
-from walk_rig import foot_targets,travel,leg_joints,REST
+from walk_rig import foot_targets,travel,leg_joints,REST,LEG
 class RigTests(unittest.TestCase):
     def test_arm_lengths_and_sword(self):
         for tick in range(24):
@@ -27,6 +27,6 @@ class RigTests(unittest.TestCase):
                 _,g,_,_=travel(a,b,t,3.6,face)
                 for side in (-1,1):
                     h,k,z=leg_joints(g,side)
-                    self.assertAlmostEqual(math.dist(h,k),31);self.assertAlmostEqual(math.dist(k,z),31)
+                    self.assertAlmostEqual(math.dist(h,k),LEG);self.assertAlmostEqual(math.dist(k,z),LEG)
             self.assertEqual(travel(a,b,3.6,3.6,face),(b,REST,0,False))
 if __name__=="__main__":unittest.main()

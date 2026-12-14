@@ -1,6 +1,6 @@
 import unittest
 import math
-from walk_rig import foot_targets, travel, leg_joints, REST
+from walk_rig import foot_targets, travel, leg_joints, REST, LEG
 from arm_rig import arm_joints, sword_geometry, CANVAS
 import numpy as np
 from render_scene import allocate, DURATION, FPS, UNIT, background, sprite
@@ -61,8 +61,8 @@ class SceneTest(unittest.TestCase):
                 _,gait,_,_=travel(a,b,t,3.6,face)
                 for side in (-1,1):
                     h,k,z=leg_joints(gait,side)
-                    self.assertAlmostEqual(math.dist(h,k),31)
-                    self.assertAlmostEqual(math.dist(k,z),31)
+                    self.assertAlmostEqual(math.dist(h,k),LEG)
+                    self.assertAlmostEqual(math.dist(k,z),LEG)
             self.assertEqual(travel(a,b,0,3.6,face),(a,REST,0,False))
             self.assertEqual(travel(a,b,3.6,3.6,face),(b,REST,0,False))
 if __name__=="__main__":unittest.main()

@@ -6,8 +6,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, features
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_video"))
 from voice_registry import synthesize, validate_manifest
-from arm_rig import CANVAS, ORIGIN, draw_arm
-from walk_rig import travel, draw_leg, REST
+from arm_rig import CANVAS, ORIGIN, draw_arm, back_arm
+from walk_rig import travel, draw_leg, REST, footfalls
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_core"))
 from text_guard import subtitle, select_font
 from prop_motion import View, draw_cast, duel_story, showcase_story
@@ -111,15 +111,73 @@ def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,manag
         mouth_level=2 if mouth else 0
     draw_face(d,role,expression,gaze,eyelid,mouth_level,ink,iris=p.iris,skin=p.skin)
     accessories(d,p)
-    canvas=Image.new("RGBA",CANVAS);canvas.paste(im,ORIGIN,im);d=ImageDraw.Draw(canvas)
-    draw_arm(d,-1,pose,tick,speaking,robe,light,skin,ink,target=left_target,accent=p.accent)
-    draw_arm(d,1,pose,tick,speaking,robe,light,skin,ink,weapon=not managed_props and role=="girl" and pose in ("ready","attack"),target=right_target,accent=p.accent)
+    canvas=Image.new("RGBA",CANVAS);d=ImageDraw.Draw(canvas)
+    def arm(side):
+        target=left_target if side==-1 else right_target
+        draw_arm(d,side,pose,tick,speaking,robe,light,skin,ink,weapon=side==1 and not managed_props and role=="girl" and pose in ("ready","attack"),target=target,accent=p.accent,gait=gait)
+    # Trailing walk arm is painted behind the torso for depth; others in front.
+    behind=[s for s in (-1,1) if back_arm(s,pose,gait,left_target if s==-1 else right_target)]
+    for side in behind:arm(side)
+    canvas.paste(im,ORIGIN,im);d=ImageDraw.Draw(canvas)
+    for side in (-1,1):
+        if side not in behind:arm(side)
     legs=Image.new('RGBA',CANVAS);ld=ImageDraw.Draw(legs)
     for side in (-1,1):draw_leg(ld,gait,side,ink,p.trousers,p.boots)
     legs.alpha_composite(canvas,(0,gait[4]))
     im=legs
     if face<0:im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     return im
+
+# (beat, actor, anchor, delay seconds, from x, to x, seconds, face)
+# anchor "beat": first line of the beat; "second_last": start of the penultimate line.
+WALKS=(
+    ("arrival","hero","beat",0.,260,440,3.6,1),
+    ("duel","girl","beat",0.,830,650,3.,-1),
+    ("duel","hero","beat",.65,440,368,1.8,1),
+    ("surprise","hero","beat",0.,368,440,1.8,1),
+    ("magic","girl","beat",0.,650,830,3.6,-1),
+    ("ending","hero","second_last",0.,440,260,3.6,-1),
+)
+def walk_start(spec,lines,starts):
+    """Absolute (fractional) frame where a WALKS entry begins."""
+    beat,actor,anchor,delay=spec[:4]
+    if anchor=="second_last":base=starts[-2]
+    else:base=starts[next(i for i,l in enumerate(lines) if l["beat"]==beat)]
+    return base+delay*FPS
+
+MOTION_ASSETS=("step","whoosh","impact","magic")
+def action_events(lines,starts,effects,story_frames):
+    """SFX cues derived from on-screen actions instead of fixed line offsets.
+
+    step   -> every actual footfall of every walk (same gait the renderer draws)
+    whoosh -> the chop moment of each authored sword strike (slash/wind VFX cue)
+    impact -> the stumble dust burst
+    magic  -> start of the golden aura
+    """
+    out=[]
+    for spec in WALKS:
+        s0=walk_start(spec,lines,starts)
+        for ff in footfalls(spec[4],spec[5],spec[6],FPS):
+            frame=int(round(s0+ff))
+            if 0<=frame<story_frames:
+                x=travel(spec[4],spec[5],ff/FPS,spec[6],spec[7])[0]
+                out.append({"asset":"step","frame":frame,"actor":spec[1],"source":"footfall","pan":round(max(-.6,min(.6,(x-640)/640*.8)),3)})
+    for e in effects.events if effects is not None else ():
+        if e.kind in STRIKE_KINDS:asset,frame="whoosh",e.start+round(.38*(e.end-e.start))
+        elif e.kind=="dust":asset,frame="impact",e.start
+        elif e.kind=="aura":asset,frame="magic",e.start
+        else:continue
+        if 0<=frame<story_frames:out.append({"asset":asset,"frame":frame,"actor":e.actor,"source":"vfx:"+e.id})
+    return sorted(out,key=lambda e:e["frame"])
+
+STRIKE_KINDS=("slash","wind")
+def strike_progress(effects,f,actor="girl"):
+    """0..1 progress of the actor's authored sword strike at frame f, else None."""
+    if effects is None:return None
+    for e in effects.events:
+        if e.actor==actor and e.kind in STRIKE_KINDS and e.start<=f<e.end:
+            return (f-e.start)/max(1,e.end-e.start-1)
+    return None
 
 def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None,director=None,environments=None,effects=None):
     f=int(round(t*FPS));i=max(0,min(len(lines)-1,bisect.bisect_right(starts,f)-1))
@@ -137,29 +195,17 @@ def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None
     phase=(f-start)/max(1,end-start)
     hx,gx=440.,830.;hy=gy=527;hp=gp="idle";hf,gf=1,-1
     hg=gg=REST;ht=gt=0;hw=gw=False
-    # The position is relative to the action beat, not the current dialogue.
-    first=i
-    while first>0 and lines[first-1]["beat"]==beat:first-=1
-    elapsed=max(0.,(f-starts[first])/FPS)
-    if beat=="arrival":
-        hx,hg,ht,hw=travel(260,440,elapsed,3.6,1)
-    elif beat=="challenge":gp="ready"
-    elif beat=="duel":
-        gx,gg,gt,gw=travel(830,650,elapsed,3.,-1)
-        gp="ready" if gw else "attack"
-        hx,hg,ht,hw=travel(440,368,elapsed-.65,1.8,1)
-    elif beat=="surprise":
-        gx=650
-        hx,hg,ht,hw=travel(368,440,elapsed,1.8,1)
-        gp="ready"
-    elif beat=="magic":
-        gx,gg,gt,gw=travel(650,830,elapsed,3.6,-1)
-    elif beat=="ending":
-        if i>=len(lines)-2:
-            hf=-1
-            hx,hg,ht,hw=travel(440,260,(f-starts[-2])/FPS,3.6,-1)
+    # Blocking comes from the shared WALKS table so footstep SFX use the same gait.
+    for spec in WALKS:
+        if spec[0]!=beat or (spec[2]=="second_last" and i<len(lines)-2):continue
+        x,g,tk,w=travel(spec[4],spec[5],(f-walk_start(spec,lines,starts))/FPS,spec[6],spec[7])
+        if spec[1]=="hero":hx,hg,ht,hw,hf=x,g,tk,w,spec[7]
+        else:gx,gg,gt,gw,gf=x,g,tk,w,spec[7]
+    if beat in ("challenge","duel"):gp="ready"
+    elif beat=="surprise":gx=650;gp="ready"
     if story is None:story=duel_story(starts,lines)
     snapshot=story.snapshot(f)
+    strike=strike_progress(effects,f)
     views=[]
     for x,y,role,face,p,gait,gait_tick,walking in [(hx,hy,"hero",hf,hp,hg,ht,hw),(gx,gy,"girl",gf,gp,gg,gt,gw)]:
         perf=performance(acting_cues or {},role,lines,starts,ends,i,f,voice,SR,FPS)
@@ -169,6 +215,9 @@ def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None
         interacting=snapshot["transition"] and snapshot["transition"]["actor"]==role
         if pose=="idle" and not occupied and not interacting and perf.gesture!="none":
             pose="gesture:"+perf.gesture;tick=perf.tick
+        # One authored strike per action event (slash/wind VFX cue), never a loop.
+        if role=="girl" and strike is not None and occupied and not interacting:
+            pose="attack";tick=round(strike*23)
         views.append(View(role,role,x,y,face,pose,tick,bool(perf.mouth),False,talk and line["character"]==role,gait,
                           expression=perf.expression,gaze=perf.gaze,eyelid=perf.eyelid,mouth_level=perf.mouth))
     anchors={v.actor:(v.x,v.y,snapshot["actors"][v.actor]["altitude"]) for v in views}
@@ -498,7 +547,12 @@ def main():
         add(voice,pos,a);line["start_sample"]=pos;line["end_sample"]=pos+len(a);line["end_frame"]=math.ceil((pos+len(a))/UNIT)
         windows.append((pos/SR,(pos+len(a))/SR))
     byid={l["id"]:l for l in lines}
-    events=[dict(c,sample=byid[c["after_line"]]["end_sample"]+round(c["offset_seconds"]*SR)) for c in cues]
+    story_frames_audio=ends[-1]
+    vfx=load_effects(doc,lines,starts)
+    # Narrative cues (bell, comedy) stay on their line; physical sounds follow the action.
+    events=[dict(c,sample=byid[c["after_line"]]["end_sample"]+round(c["offset_seconds"]*SR)) for c in cues if c["asset"] not in MOTION_ASSETS]
+    events+=[dict(e,sample=e["frame"]*UNIT) for e in action_events(lines,starts,vfx,story_frames_audio)]
+    events.sort(key=lambda e:e["sample"])
     bed,fx,mixed=mix(voice,events,bank,ambient,SR)
     # Credits retain ambience; fade the actual master only at the final second.
     fade=np.linspace(1.,0.,SR,dtype=np.float32)

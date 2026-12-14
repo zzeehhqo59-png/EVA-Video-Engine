@@ -61,7 +61,7 @@
     },
     {
       "line": "l13",
-      "mode": "wide",
+      "mode": "two",
       "target": "all"
     },
     {
@@ -71,7 +71,7 @@
     },
     {
       "line": "l16",
-      "mode": "wide",
+      "mode": "two",
       "target": "all"
     },
     {
