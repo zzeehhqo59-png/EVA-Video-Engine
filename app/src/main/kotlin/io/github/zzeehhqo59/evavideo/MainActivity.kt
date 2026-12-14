@@ -1,4 +1,4 @@
-package io.github.zzeehhqo59.speaker
+package io.github.zzeehhqo59.evavideo
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(text = "Speaker")
+                        Text(text = "EVA Video Engine")
                     }
                 }
             }

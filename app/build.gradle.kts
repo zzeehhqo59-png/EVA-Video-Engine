@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.zzeehhqo59.speaker"
+    namespace = "io.github.zzeehhqo59.evavideo"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.github.zzeehhqo59.speaker"
+        applicationId = "io.github.zzeehhqo59.evavideo"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1

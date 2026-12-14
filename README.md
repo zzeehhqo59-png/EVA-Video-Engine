@@ -1,15 +1,15 @@
-# Speaker
+# EVA Video Engine
 
 แอป Android เปล่า เริ่มต้นจากศูนย์
 
-โปรเจกต์นี้เป็นโครงแอป Android ที่สร้างขึ้นใหม่ หน้าแรกมีเพียงข้อความ "Speaker" ยังไม่ได้กำหนดว่าแอปจะทำอะไร
+โปรเจกต์นี้เป็นโครงแอป Android ที่สร้างขึ้นใหม่ หน้าแรกมีเพียงข้อความ "EVA Video Engine" ยังไม่ได้กำหนดว่าแอปจะทำอะไร
 
 ## ข้อมูลโปรเจกต์
 
 | รายการ | ค่า |
 | --- | --- |
-| ชื่อแอป | Speaker |
-| applicationId | `io.github.zzeehhqo59.speaker` |
+| ชื่อแอป | EVA Video Engine |
+| applicationId | `io.github.zzeehhqo59.evavideo` |
 | เวอร์ชันปัจจุบัน | 0.1.0 (versionCode 1) |
 
 ## เทคโนโลยีที่ใช้
@@ -23,7 +23,7 @@
 ## โครงสร้าง
 
 ```
-app/src/main/kotlin/io/github/zzeehhqo59/speaker/MainActivity.kt   หน้าหลัก
+app/src/main/kotlin/io/github/zzeehhqo59/evavideo/MainActivity.kt   หน้าหลัก
 app/src/main/res/                                                  ทรัพยากรของแอป
 .github/workflows/build.yml                                        CI สร้าง debug APK
 ```

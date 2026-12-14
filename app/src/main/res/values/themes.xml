@@ -1,3 +1,3 @@
 <resources>
-    <style name="Theme.Speaker" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.EvaVideo" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>
