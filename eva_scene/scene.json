@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "title": "ประลองครั้งแรก",
+  "target_seconds": 180,
+  "characters": {
+    "narrator": "thai_som",
+    "hero": "newvoice_male",
+    "girl": "newvoice_female"
+  },
+  "scenes": [
+    {
+      "id": "arrival",
+      "dialogue": [
+        {
+          "id": "l01",
+          "character": "narrator",
+          "spoken_text": "บนยอดเขาที่สูงเหนือเมฆ มีสำนักฝึกวิชาแห่งหนึ่ง",
+          "display_text": "บนยอดเขาที่สูงเหนือเมฆ มีสำนักฝึกวิชาแห่งหนึ่ง",
+          "weight": 3
+        },
+        {
+          "id": "l02",
+          "character": "narrator",
+          "spoken_text": "วันนี้เป็นวันประลอง ผู้คนต่างมารอชมการต่อสู้",
+          "display_text": "วันนี้เป็นวันประลอง ผู้คนต่างมารอชมการต่อสู้",
+          "weight": 2
+        },
+        {
+          "id": "l03",
+          "character": "hero",
+          "spoken_text": "ข้าหาทางขึ้นเขามาตั้งนาน ในที่สุดก็มาถึงเสียที",
+          "display_text": "ข้าหาทางขึ้นเขามาตั้งนาน ในที่สุดก็มาถึงเสียที",
+          "weight": 2
+        }
+      ],
+      "sfx": [
+        {
+          "after_line": "l03",
+          "asset": "step",
+          "offset_seconds": 0.15
+        }
+      ]
+    },
+    {
+      "id": "meeting",
+      "dialogue": [
+        {
+          "id": "l04",
+          "character": "girl",
+          "spoken_text": "ท่านมาสมัครประลองหรือ มาช้าไปหน่อยนะ",
+          "display_text": "ท่านมาสมัครประลองหรือ มาช้าไปหน่อยนะ",
+          "weight": 2
+        },
+        {
+          "id": "l05",
+          "character": "hero",
+          "spoken_text": "ข้าไม่ได้อยากชนะ ข้าแค่อยากแพ้สักครั้ง",
+          "display_text": "ข้าไม่ได้อยากชนะ ข้าแค่อยากแพ้สักครั้ง",
+          "weight": 2
+        },
+        {
+          "id": "l06",
+          "character": "girl",
+          "spoken_text": "พูดเช่นนี้ แสดงว่าท่านมั่นใจในฝีมือมากสินะ",
+          "display_text": "พูดเช่นนี้ แสดงว่าท่านมั่นใจในฝีมือมากสินะ",
+          "weight": 2
+        },
+        {
+          "id": "l07",
+          "character": "hero",
+          "spoken_text": "ไม่ใช่อย่างนั้น ข้าพูดจริงนะ",
+          "display_text": "ไม่ใช่อย่างนั้น ข้าพูดจริงนะ",
+          "weight": 2
+        }
+      ],
+      "sfx": []
+    },
+    {
+      "id": "challenge",
+      "dialogue": [
+        {
+          "id": "l08",
+          "character": "narrator",
+          "spoken_text": "ทันใดนั้น ระฆังใบใหญ่ก็ดังขึ้นทั่วลาน",
+          "display_text": "ทันใดนั้น ระฆังใบใหญ่ก็ดังขึ้นทั่วลาน",
+          "weight": 4
+        },
+        {
+          "id": "l09",
+          "character": "girl",
+          "spoken_text": "กติกาง่ายมาก ใครออกนอกวงก่อน ถือว่าแพ้",
+          "display_text": "กติกาง่ายมาก ใครออกนอกวงก่อน ถือว่าแพ้",
+          "weight": 2
+        },
+        {
+          "id": "l10",
+          "character": "hero",
+          "spoken_text": "ดีเลย อย่างนั้นข้าก็มีทางชนะ เอ้ย มีทางแพ้แล้ว",
+          "display_text": "ดีเลย อย่างนั้นข้าก็มีทางชนะ เอ้ย มีทางแพ้แล้ว",
+          "weight": 3
+        },
+        {
+          "id": "l11",
+          "character": "girl",
+          "spoken_text": "เตรียมตัวให้ดี ข้าจะไม่ออมมือให้ท่าน",
+          "display_text": "เตรียมตัวให้ดี ข้าจะไม่ออมมือให้ท่าน",
+          "weight": 2
+        }
+      ],
+      "sfx": [
+        {
+          "after_line": "l08",
+          "asset": "bell",
+          "offset_seconds": 0.15
+        },
+        {
+          "after_line": "l11",
+          "asset": "whoosh",
+          "offset_seconds": 0.15
+        }
+      ]
+    },
+    {
+      "id": "duel",
+      "dialogue": [
+        {
+          "id": "l12",
+          "character": "hero",
+          "spoken_text": "รอก่อน ข้ายังไม่ได้เตรียมตัวเลย",
+          "display_text": "รอก่อน ข้ายังไม่ได้เตรียมตัวเลย",
+          "weight": 3
+        },
+        {
+          "id": "l13",
+          "character": "narrator",
+          "spoken_text": "หญิงสาวพุ่งเข้ามาอย่างรวดเร็ว พร้อมกระแสลมรอบตัว",
+          "display_text": "หญิงสาวพุ่งเข้ามาอย่างรวดเร็ว พร้อมกระแสลมรอบตัว",
+          "weight": 4
+        },
+        {
+          "id": "l14",
+          "character": "hero",
+          "spoken_text": "ข้าขอยอมแพ้ได้ไหม",
+          "display_text": "ข้าขอยอมแพ้ได้ไหม",
+          "weight": 3
+        },
+        {
+          "id": "l15",
+          "character": "girl",
+          "spoken_text": "ช่างเป็นท่าที่แปลกประหลาด ข้าอ่านทางไม่ออกเลย",
+          "display_text": "ช่างเป็นท่าที่แปลกประหลาด ข้าอ่านทางไม่ออกเลย",
+          "weight": 3
+        }
+      ],
+      "sfx": [
+        {
+          "after_line": "l13",
+          "asset": "whoosh",
+          "offset_seconds": 0.15
+        }
+      ]
+    },
+    {
+      "id": "surprise",
+      "dialogue": [
+        {
+          "id": "l16",
+          "character": "narrator",
+          "spoken_text": "เขาสะดุดก้อนหิน และหลบการโจมตีได้โดยบังเอิญ",
+          "display_text": "เขาสะดุดก้อนหิน และหลบการโจมตีได้โดยบังเอิญ",
+          "weight": 4
+        },
+        {
+          "id": "l17",
+          "character": "girl",
+          "spoken_text": "เป็นไปได้อย่างไร ท่านหลบกระบวนท่าของข้าได้",
+          "display_text": "เป็นไปได้อย่างไร ท่านหลบกระบวนท่าของข้าได้",
+          "weight": 2
+        },
+        {
+          "id": "l18",
+          "character": "hero",
+          "spoken_text": "ข้าไม่ได้หลบ ข้าแค่สะดุดก้อนหิน",
+          "display_text": "ข้าไม่ได้หลบ ข้าแค่สะดุดก้อนหิน",
+          "weight": 2
+        }
+      ],
+      "sfx": [
+        {
+          "after_line": "l16",
+          "asset": "impact",
+          "offset_seconds": 0.15
+        }
+      ]
+    },
+    {
+      "id": "magic",
+      "dialogue": [
+        {
+          "id": "l19",
+          "character": "narrator",
+          "spoken_text": "แสงสีทองปรากฏขึ้นกลางลาน ทุกคนต่างตกตะลึง",
+          "display_text": "แสงสีทองปรากฏขึ้นกลางลาน ทุกคนต่างตกตะลึง",
+          "weight": 4
+        },
+        {
+          "id": "l20",
+          "character": "hero",
+          "spoken_text": "เดี๋ยวก่อน แสงนี้มาจากไหนกัน",
+          "display_text": "เดี๋ยวก่อน แสงนี้มาจากไหนกัน",
+          "weight": 3
+        },
+        {
+          "id": "l21",
+          "character": "girl",
+          "spoken_text": "ข้ายอมแพ้แล้ว ท่านเป็นยอดฝีมือจริงจริง",
+          "display_text": "ข้ายอมแพ้แล้ว ท่านเป็นยอดฝีมือจริง ๆ",
+          "weight": 3
+        }
+      ],
+      "sfx": [
+        {
+          "after_line": "l19",
+          "asset": "magic",
+          "offset_seconds": 0.15
+        },
+        {
+          "after_line": "l21",
+          "asset": "bell",
+          "offset_seconds": 0.15
+        }
+      ]
+    },
+    {
+      "id": "ending",
+      "dialogue": [
+        {
+          "id": "l22",
+          "character": "hero",
+          "spoken_text": "อะไรนะ แล้วอย่างนี้ข้าจะแพ้ได้อย่างไร",
+          "display_text": "อะไรนะ แล้วอย่างนี้ข้าจะแพ้ได้อย่างไร",
+          "weight": 3
+        },
+        {
+          "id": "l23",
+          "character": "narrator",
+          "spoken_text": "จากชายที่อยากพ่ายแพ้ เขากลับกลายเป็นผู้ชนะโดยไม่รู้ตัว",
+          "display_text": "จากชายที่อยากพ่ายแพ้ เขากลับกลายเป็นผู้ชนะโดยไม่รู้ตัว",
+          "weight": 4
+        },
+        {
+          "id": "l24",
+          "character": "hero",
+          "spoken_text": "พรุ่งนี้ ข้าจะลองใหม่อีกครั้ง",
+          "display_text": "พรุ่งนี้ ข้าจะลองใหม่อีกครั้ง",
+          "weight": 3
+        },
+        {
+          "id": "l25",
+          "character": "girl",
+          "spoken_text": "พรุ่งนี้ข้าจะมาขอเรียนวิชากับท่านนะ",
+          "display_text": "พรุ่งนี้ข้าจะมาขอเรียนวิชากับท่านนะ",
+          "weight": 3
+        },
+        {
+          "id": "l26",
+          "character": "hero",
+          "spoken_text": "ข้าขอกลับบ้านได้ไหม",
+          "display_text": "ข้าขอกลับบ้านได้ไหม",
+          "weight": 2
+        }
+      ],
+      "sfx": [
+        {
+          "after_line": "l26",
+          "asset": "comedy",
+          "offset_seconds": 0.15
+        }
+      ]
+    }
+  ]
+}

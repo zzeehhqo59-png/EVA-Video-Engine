@@ -1,0 +1,56 @@
+name: EVA code-only cinematic scene (180 seconds)
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['eva_scene/**', '.github/workflows/eva-scene.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eva-scene-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scene:
+    if: github.ref == 'refs/heads/eva-thai-tts-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install existing free rendering stack
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
+          python -m pip install pillow numpy scipy faster-whisper 'PyThaiTTS==1.0.0' soundfile
+      - name: Check code and timeline
+        run: |
+          python -m compileall -q eva_scene eva_video
+          python -m unittest discover -s eva_video -p 'test_*.py'
+          python -m unittest discover -s eva_scene -p 'test_*.py'
+      - name: Render and verify 180-second scene
+        run: python eva_scene/render_scene.py --output output-scene
+      - name: Upload approved scene
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eva-code-only-scene-verified
+          path: |
+            output-scene/scene-180s.mp4
+            output-scene/contact-sheet.png
+            output-scene/render-info.json
+            output-scene/qa-report.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload diagnostics even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eva-code-only-scene-diagnostics
+          path: |
+            output-scene/diagnostics/
+            output-scene/contact-sheet.png
+            output-scene/qa-report.json
+          if-no-files-found: warn
+          retention-days: 7
