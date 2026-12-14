@@ -12,6 +12,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_core"))
 from text_guard import subtitle, select_font
 from prop_motion import View, draw_cast, duel_story, showcase_story
 from acting import EMOTIONS,GESTURES,draw_face,validate as validate_acting,performance,blink
+from camera import Director,apply_camera
 
 W,H,FPS,SR=1280,720,24,24000
 DURATION=180
@@ -125,7 +126,7 @@ def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,manag
     if face<0:im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     return im
 
-def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None):
+def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None,director=None):
     f=int(round(t*FPS));i=max(0,min(len(lines)-1,bisect.bisect_right(starts,f)-1))
     line=lines[i];beat=line["beat"]; start=starts[i]; end=ends[i]
     u=max(0,(f-start)/FPS);talk=start<=f<line["end_frame"]
@@ -189,6 +190,11 @@ def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None
             a=k*math.tau/12+t*.7;r=65+45*math.sin(t*2+k)
             px=cx+math.cos(a)*r;py=cy+math.sin(a)*r
             d.ellipse((px-2,py-2,px+2,py+2),fill="#f9e1a6")
+    # Camera affects only the world, never screen-space text and letterboxing.
+    if director is not None:
+        anchors={v.actor:(v.x,v.y,snapshot["actors"][v.actor]["altitude"]) for v in views}
+        im=apply_camera(im,director.camera(f,anchors))
+    d=ImageDraw.Draw(im)
     # restrained cinematic framing; dialogue only while relevant.
     d.rectangle((0,0,W,35),fill="#17272e");d.rectangle((0,655,W,H),fill="#17272e")
     if f<36:
@@ -255,6 +261,44 @@ def save_acting_preview(out):
             d=ImageDraw.Draw(im);d.rectangle((0,0,640,30),fill="#17272e");text(d,(320,15),g.upper()+" / "+e.upper(),16,"#f8e7b9")
             frames.append(im)
     frames[0].save(out/"acting-preview.gif",save_all=True,append_images=frames[1:],duration=83,loop=0,disposal=2)
+def load_director(lines,starts,actors):
+    raw=json.loads(Path(__file__).with_name("camera_cues.json").read_text(encoding="utf8"))
+    return Director(raw,lines,starts,actors,W,H,FPS)
+
+def preview_timeline(doc):
+    # Explicit synthetic timing for silent visual inspection, not final audio timing.
+    lines=[dict(line,beat=scene["id"]) for scene in doc["scenes"] for line in scene["dialogue"]]
+    starts=[36+i*48 for i in range(len(lines))]
+    ends=[f+48 for f in starts]
+    for line,f in zip(lines,starts):line["end_frame"]=f+36
+    return lines,starts,ends
+
+def save_camera_preview(out,doc):
+    lines,starts,ends=preview_timeline(doc)
+    director=load_director(lines,starts,doc["characters"])
+    acting=validate_acting(json.loads(Path(__file__).with_name("acting_cues.json").read_text(encoding="utf8")),lines,doc["characters"])
+    story=duel_story(starts,lines);base=background();voice=np.zeros(ends[-1]*UNIT,np.float32)
+    # Sample the actual full-render path. Preview is 6 fps; original scene stays 24 fps.
+    frames=[]
+    for f in range(0,ends[-1],4):
+        im=draw_frame(base,f/FPS,lines,starts,ends,[],voice,story,acting,director)
+        frames.append(im.resize((640,360),Image.Resampling.LANCZOS))
+    frames[0].save(out/"cinematic-preview.gif",save_all=True,append_images=frames[1:],duration=167,loop=0,disposal=2)
+    chosen=[]
+    for mode in ("wide","two","medium","close","follow","detail"):
+        shot=next((s for s in director.shots if s.mode==mode),None)
+        if shot is None:continue
+        f=min(ends[-1]-1,shot.frame+max(8,shot.ease_frames))
+        im=draw_frame(base,f/FPS,lines,starts,ends,[],voice,story,acting,director).resize((640,360))
+        chosen.append((mode,im))
+    sheet=Image.new("RGB",(1280,390*3),"#17272e")
+    d=ImageDraw.Draw(sheet)
+    for i,(label,im) in enumerate(chosen):
+        x=i%2*640;y=i//2*390;sheet.paste(im,(x,y))
+        text(d,(x+320,y+375),label.upper(),18,"#f8e7b9")
+    sheet.save(out/"camera-shot-library.png")
+    savej(out/"camera-preview-timeline.json",{"synthetic_timing":True,"fps":FPS,"shots":director.report()})
+
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");ap.add_argument("--preview-only",action="store_true");args=ap.parse_args()
     clock=time.monotonic(); timings={}
@@ -264,11 +308,14 @@ def main():
     doc=validate_manifest(json.loads(Path(__file__).with_name("scene.json").read_text(encoding="utf8")))
     if not features.check_feature("raqm"):raise RuntimeError("RAQM required")
     validate_text_assets(doc)
+    pre_lines,pre_starts,_=preview_timeline(doc)
+    load_director(pre_lines,pre_starts,doc["characters"])
     mark("glyph-preflight")
     if args.preview_only:
         save_walk_preview(diag)
         save_prop_preview(out)
         save_acting_preview(out)
+        save_camera_preview(out,doc)
         sheet=Image.new("RGB",(1040,760),"#e1d3b1")
         for i,(role,face,pose,tick) in enumerate([("hero",1,"idle",0),("girl",-1,"ready",0),("girl",1,"attack",6),("girl",-1,"attack",18)]):
             sp=sprite(role,face,pose,False,False,False,tick,False,REST)
@@ -336,12 +383,14 @@ def main():
     mark("render-start")
     story=duel_story(starts,lines)
     acting_cues=validate_acting(json.loads(Path(__file__).with_name("acting_cues.json").read_text(encoding="utf8")),lines,doc["characters"])
+    director=load_director(lines,starts,doc["characters"])
+    savej(diag/"camera-timeline.json",{"fps":FPS,"shots":director.report()})
     base=background();target=out/"scene-paced.mp4"
     p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(diag/"mixed.wav"),"-c:v","libx264","-threads","4","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","160k","-movflags","+faststart","-t",str(total),str(target)],stdin=subprocess.PIPE)
     thumbs=[]
     try:
         for f in range(ends[-1]):
-            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice,story,acting_cues)
+            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice,story,acting_cues,director)
             if f in {round(i*(ends[-1]-1)/5) for i in range(6)}:
                 im.save(diag/f"frame-{f//FPS:03d}.png");thumbs.append(im.resize((384,216)))
                 print(f"Rendered {f//FPS}s / {total:.2f}s",flush=True)

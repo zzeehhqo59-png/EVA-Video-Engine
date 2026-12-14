@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "shots": [
+    {
+      "line": "l01",
+      "mode": "wide",
+      "target": "all"
+    },
+    {
+      "line": "l03",
+      "mode": "follow",
+      "target": "hero",
+      "move": "glide",
+      "seconds": 0.8,
+      "push": 0.1
+    },
+    {
+      "line": "l04",
+      "mode": "medium",
+      "target": "girl"
+    },
+    {
+      "line": "l05",
+      "mode": "medium",
+      "target": "hero",
+      "push": 0.15
+    },
+    {
+      "line": "l06",
+      "mode": "close",
+      "target": "girl",
+      "push": 0.12
+    },
+    {
+      "line": "l07",
+      "mode": "medium",
+      "target": "hero"
+    },
+    {
+      "line": "l08",
+      "mode": "wide",
+      "target": "all"
+    },
+    {
+      "line": "l09",
+      "mode": "two",
+      "target": "all",
+      "move": "glide",
+      "seconds": 0.6
+    },
+    {
+      "line": "l11",
+      "mode": "detail",
+      "target": "girl",
+      "move": "cut"
+    },
+    {
+      "line": "l12",
+      "mode": "two",
+      "target": "all"
+    },
+    {
+      "line": "l13",
+      "mode": "wide",
+      "target": "all"
+    },
+    {
+      "line": "l15",
+      "mode": "medium",
+      "target": "girl"
+    },
+    {
+      "line": "l16",
+      "mode": "wide",
+      "target": "all"
+    },
+    {
+      "line": "l17",
+      "mode": "close",
+      "target": "girl"
+    },
+    {
+      "line": "l18",
+      "mode": "medium",
+      "target": "hero"
+    },
+    {
+      "line": "l19",
+      "mode": "two",
+      "target": "all"
+    },
+    {
+      "line": "l20",
+      "mode": "close",
+      "target": "hero",
+      "move": "glide",
+      "seconds": 0.65,
+      "push": 0.12
+    },
+    {
+      "line": "l21",
+      "mode": "medium",
+      "target": "girl"
+    },
+    {
+      "line": "l22",
+      "mode": "close",
+      "target": "hero"
+    },
+    {
+      "line": "l23",
+      "mode": "two",
+      "target": "all",
+      "move": "glide",
+      "seconds": 0.9
+    },
+    {
+      "line": "l25",
+      "mode": "medium",
+      "target": "girl"
+    },
+    {
+      "line": "l26",
+      "mode": "follow",
+      "target": "hero",
+      "move": "glide",
+      "seconds": 0.7
+    }
+  ]
+}
