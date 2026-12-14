@@ -9,6 +9,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_video"))
 from voice_registry import synthesize, validate_manifest
 from recorded_sfx import prepare, mix
 from arm_rig import CANVAS, ORIGIN, draw_arm
+from walk_rig import travel, draw_leg, REST
 from verify_audio import VoiceQA
 
 W,H,FPS,SR=1280,720,24,24000
@@ -79,17 +80,13 @@ def background():
     return im
 
 @lru_cache(maxsize=512)
-def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False):
+def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST):
     im=Image.new("RGBA",(250,300));d=ImageDraw.Draw(im)
     ink="#303744";skin="#f4cfaa";hair="#263743" if role=="hero" else "#342d45"
     robe="#397b83" if role=="hero" else "#a65771";light="#80b5b5" if role=="hero" else "#d99aa6"
     gold="#dfb775";x=125;y=0
-    # boots and flowing hanfu, arms with distinct action silhouettes
-    stride=10 if step else -10
-    for dx in [-20,20]:
-        k=stride if dx<0 else -stride
-        d.rounded_rectangle((x+dx-12+k,249,x+dx+13+k,285),radius=9,fill="#293940",outline=ink,width=3)
-    poly(d,[(x-35,158),(x+35,158),(x+56,250),(x+10,258),(x,240),(x-10,258),(x-56,250)],robe,ink,4)
+    # Trousers and boots are drawn by the separate leg rig.
+    poly(d,[(x-35,158),(x+35,158),(x+50,236),(x+12,244),(x,229),(x-12,244),(x-50,236)],robe,ink,4)
     poly(d,[(x-28,158),(x+3,185),(x+30,158),(x+18,207),(x-18,207)],light,ink,2)
     d.rectangle((x-35,205,x+35,218),fill=gold,outline=ink,width=2)
     # silhouette, face, asymmetric side-swept hair, bun and ribbon
@@ -115,7 +112,10 @@ def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False):
     canvas=Image.new("RGBA",CANVAS);canvas.paste(im,ORIGIN,im);d=ImageDraw.Draw(canvas)
     draw_arm(d,-1,pose,tick,speaking,robe,light,skin,ink)
     draw_arm(d,1,pose,tick,speaking,robe,light,skin,ink,weapon=role=="girl" and pose in ("ready","attack"))
-    im=canvas
+    legs=Image.new('RGBA',CANVAS);ld=ImageDraw.Draw(legs)
+    for side in (-1,1):draw_leg(ld,gait,side,ink)
+    legs.alpha_composite(canvas,(0,gait[4]))
+    im=legs
     if face<0:im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     return im
 
@@ -133,26 +133,39 @@ def draw_frame(base,t,lines,starts,ends,events,voice):
         x=(k*139+t*(14+k%4*8))%W;y=235+(k*53+t*5)%230
         d.ellipse((x,y,x+5,y+2),fill="#e1c58d")
     phase=(f-start)/max(1,end-start)
-    hx,gx=435,830;hy=gy=527;hp=gp="idle";walking=False
-    if beat=="arrival":hx=260+175*ease((t%10)/7);walking=True
+    hx,gx=440.,830.;hy=gy=527;hp=gp="idle";hf,gf=1,-1
+    hg=gg=REST;ht=gt=0;hw=gw=False
+    # The position is relative to the action beat, not the current dialogue.
+    first=i
+    while first>0 and lines[first-1]["beat"]==beat:first-=1
+    elapsed=max(0.,(f-starts[first])/FPS)
+    if beat=="arrival":
+        hx,hg,ht,hw=travel(260,440,elapsed,3.6,1)
     elif beat=="challenge":gp="ready"
     elif beat=="duel":
-        gx=830-220*math.sin(math.pi*ease(phase));gp="attack";hx=435-85*math.sin(math.pi*phase);walking=True
-    elif beat=="surprise":hx=435-80*math.sin(math.pi*phase);hy-=38*abs(math.sin(phase*math.pi));walking=True
-    elif beat=="magic":hy-=10*abs(math.sin(t*2))
-    elif beat=="ending":hx=435-70*ease(phase) if line["character"]=="hero" else 365;walking=True
-    for x,y,role,face,p in [(hx,hy,"hero",1,hp),(gx,gy,"girl",-1,gp)]:
+        gx,gg,gt,gw=travel(830,650,elapsed,3.,-1)
+        gp="ready" if gw else "attack"
+        hx,hg,ht,hw=travel(440,368,elapsed-.65,1.8,1)
+    elif beat=="surprise":
+        gx=650
+        hx,hg,ht,hw=travel(368,440,elapsed,1.8,1)
+        gp="ready"
+    elif beat=="magic":
+        gx,gg,gt,gw=travel(650,830,elapsed,3.6,-1)
+    elif beat=="ending":
+        if i>=len(lines)-2:
+            hf=-1
+            hx,hg,ht,hw=travel(440,260,(f-starts[-2])/FPS,3.6,-1)
+    for x,y,role,face,p,gait,gait_tick,walking in [(hx,hy,"hero",hf,hp,hg,ht,hw),(gx,gy,"girl",gf,gp,gg,gt,gw)]:
         d.ellipse((x-58,y-8,x+58,y+15),fill="#63716d")
-        bob=round((4 if walking else 1.7)*math.sin(t*(13 if walking else 3)+x))
         m=False
         if talk and line["character"]==role:
             at=int(t*SR);chunk=voice[max(0,at-480):at+480]
             m=bool(len(chunk) and np.sqrt(np.mean(chunk**2))>.012)
-        actor_walk=walking and (role=="hero" or beat=="duel")
-        pose=p if p!="idle" else ("walk" if actor_walk else "idle")
-        tick=int(t*(24 if actor_walk or p=="attack" else 10))%24
-        sp=sprite(role,face,pose,m,int((t+x*.013)%4.6<.12),int(actor_walk and (int(t*7)%2==1)),tick,talk and line["character"]==role)
-        im.paste(sp,(round(x-CANVAS[0]/2),round(y-284-ORIGIN[1]+bob)),sp)
+        pose=p if p!="idle" else ("walk" if walking else "idle")
+        tick=gait_tick if walking else int(t*(24 if p=="attack" else 10))%24
+        sp=sprite(role,face,pose,m,int((t+x*.013)%4.6<.12),False,tick,talk and line["character"]==role,gait)
+        im.paste(sp,(round(x-CANVAS[0]/2),round(y-284-ORIGIN[1])),sp)
     d=ImageDraw.Draw(im)
     # timed action effects: gold aura, slash arcs, impact and floating sparks.
     if beat in ("duel","magic","surprise"):
@@ -179,9 +192,23 @@ def draw_frame(base,t,lines,starts,ends,events,voice):
         text(d,(640,685),"จบฉากทดลอง",26,"#f8eed8")
     return im
 
+def save_walk_preview(diag):
+    """Small real rendered GIF; independent from TTS and remote sound downloads."""
+    frames=[];base=background()
+    for i in range(96):
+        t=i/24
+        x,g,tick,moving=travel(300,700,t,4.,1)
+        im=base.copy();d=ImageDraw.Draw(im)
+        d.ellipse((x-58,519,x+58,542),fill="#63716d")
+        sp=sprite("hero",1,"walk" if moving else "idle",False,False,False,tick,False,g)
+        im.paste(sp,(round(x-CANVAS[0]/2),527-284-ORIGIN[1]),sp)
+        frames.append(im.resize((640,360),Image.Resampling.LANCZOS))
+    frames[0].save(diag/"walk-preview.gif",save_all=True,append_images=frames[1:],duration=42,loop=0,disposal=2)
+
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");args=ap.parse_args()
     out=Path(args.output);out.mkdir(parents=True,exist_ok=True);diag=out/"diagnostics";diag.mkdir(exist_ok=True)
+    save_walk_preview(diag)
     doc=validate_manifest(json.loads(Path(__file__).with_name("scene.json").read_text(encoding="utf8")))
     if not features.check_feature("raqm"):raise RuntimeError("RAQM required")
     lines=[];cues=[]

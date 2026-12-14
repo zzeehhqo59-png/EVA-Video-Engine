@@ -1,5 +1,6 @@
 import unittest
 import math
+from walk_rig import foot_targets, travel, leg_joints, REST
 from arm_rig import arm_joints, sword_geometry, CANVAS
 import numpy as np
 from render_scene import allocate, DURATION, FPS, UNIT, background, sprite
@@ -45,4 +46,23 @@ class SceneTest(unittest.TestCase):
             for x,y in g["blade"]+g["guard"]+[g["pommel"]]:
                 self.assertTrue(0<=x<CANVAS[0] and 0<=y<CANVAS[1],(tick,x,y))
         self.assertNotEqual(sprite("girl",1,"attack",False,False,False,0).tobytes(),sprite("girl",1,"attack",False,False,False,6).tobytes())
+    def test_foot_lock_and_ik(self):
+        for a,b,face in [(260,440,1),(830,650,-1),(440,368,1),(650,830,-1)]:
+            prev=None
+            for j in range(361):
+                t=j/100
+                x,feet,lifts,moving,phase=foot_targets(a,b,t,3.6)
+                self.assertTrue(all(h>=0 for h in lifts))
+                if moving is not None:
+                    self.assertEqual(lifts[1-moving],0)
+                    if prev is not None and prev[0]==moving:
+                        self.assertAlmostEqual(feet[1-moving],prev[1][1-moving],places=7)
+                prev=(moving,feet)
+                _,gait,_,_=travel(a,b,t,3.6,face)
+                for side in (-1,1):
+                    h,k,z=leg_joints(gait,side)
+                    self.assertAlmostEqual(math.dist(h,k),31)
+                    self.assertAlmostEqual(math.dist(k,z),31)
+            self.assertEqual(travel(a,b,0,3.6,face),(a,REST,0,False))
+            self.assertEqual(travel(a,b,3.6,3.6,face),(b,REST,0,False))
 if __name__=="__main__":unittest.main()
