@@ -1,0 +1,4 @@
+# EVA core: continuity and world rules
+This standard-library subsystem is a renderer-independent foundation. It tracks props by stable IDs and validates hand, worn attachment, container, ground and floating states. The owner of an attached container determines access; magical storage and flight require explicit actor abilities. Scene splits preserve absolute-frame snapshots and in-progress action data.
+The renderer should consume the transition's source/target and progress to animate reach, grip, transfer and settle using the arm rig. Until that adapter exists, the prototype does **not** make the existing MP4 show bags, sheathing or flying. The demo is JSON, not footage. Events currently serialize globally; parallel actions and full spatial/scene blocking are future work.
+Tests are deliberately independent of TTS, external asset downloads and FFmpeg. The older scene workflow stays unchanged, with its full QA intact. See docs/EVA_CHIBI_ENGINE_STANDARD.md.

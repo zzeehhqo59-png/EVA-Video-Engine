@@ -1,0 +1,30 @@
+name: EVA core continuity and motion checks
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['eva_core/**', '.github/workflows/eva-core.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eva-core-fast-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  core:
+    if: github.ref == 'refs/heads/eva-thai-tts-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run standard-library checks (no TTS, apt or pip)
+        run: |
+          python3 -m compileall -q eva_core
+          python3 -m unittest discover -s eva_core -p 'test_*.py' -v
+      - name: Export continuity timeline
+        run: python3 eva_core/demo.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eva-core-continuity-timeline
+          path: core-output/continuity-timeline.json
+          if-no-files-found: error
+          retention-days: 7
