@@ -32,7 +32,8 @@ jobs:
           python -m pip install pillow numpy scipy faster-whisper 'PyThaiTTS==1.0.0' soundfile
       - name: Compile Python scripts and check dependencies
         run: |
-          python -m py_compile eva_video/render_nile.py eva_video/verify_audio.py
+          python -m compileall -q eva_video
+          python -m unittest discover -s eva_video -p 'test_*.py'
           python -c 'import faster_whisper, scipy, pythaitts'
       - name: Generate narration and render MP4
         env:
@@ -50,11 +51,13 @@ jobs:
             output/qa-report.json
           if-no-files-found: error
           retention-days: 7
-      - name: Upload diagnostic report even on failure
+      - name: Upload diagnostic audio and report even on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eva-narration-qa-report
-          path: output/qa-report.json
+          path: |
+            output/qa-report.json
+            output/diagnostics/
           if-no-files-found: warn
           retention-days: 7

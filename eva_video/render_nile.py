@@ -1,6 +1,8 @@
 """Generate a narrated vertical motion-graphics video on GitHub Actions."""
 import argparse, json, math, os, shutil, subprocess, tempfile, wave
 from verify_audio import VoiceQA
+from audio_integrity import mix_aligned
+from voice_registry import synthesize
 from pathlib import Path
 from functools import lru_cache
 import numpy as np
@@ -32,10 +34,8 @@ def read_audio(path):
         raise ValueError('Invalid or silent audio: '+str(path))
     return a
 def voice_clips(tmp,voice,qa):
-    from pythaitts import TTS
     if voice != 'thai_som':
         raise ValueError('This workflow is locked to the requested Thai Som voice')
-    model=TTS(pretrained='fastthaig2p')
     out=[]
     split={
         0:['คุณรู้หรือไม่ จระเข้แม่น้ำไนล์'],
@@ -51,7 +51,7 @@ def voice_clips(tmp,voice,qa):
             parts=[]
             for j,chunk in enumerate(chunks):
                 p=tmp/f'som-{i}-{j}-{attempt}.wav'
-                model.tts(chunk,filename=str(p),speaker_idx='thai_som')
+                synthesize(chunk,voice,p)
                 a=read_audio(p)
                 if len(a)>SR*20:
                     raise ValueError('Unexpectedly long speech')
@@ -159,7 +159,9 @@ def main():
             speech_windows.append((start/SR,(start+len(a))/SR))
             at+=c*SR//FPS
         wavwrite(tmp/'voice.wav',voice)
-        wavwrite(output/'narration.wav',voice)
+        diagnostic=output/'diagnostics';diagnostic.mkdir(exist_ok=True)
+        wavwrite(diagnostic/'narration.wav',voice)
+        (diagnostic/'timeline.json').write_text(json.dumps({'sample_rate':SR,'fps':FPS,'frame_counts':counts,'speech_windows_seconds':speech_windows,'total_samples':n},indent=2),encoding='utf8')
         def tone(at,dur,hz,amp,decay):
             a=int(at*SR);m=min(int(dur*SR),n-a)
             if m<=0:return
@@ -172,10 +174,12 @@ def main():
             for j,f in enumerate([440,554.37,659.25]):tone(at+j*.075,.4,f,.028,10)
         music*=np.minimum(np.arange(n)/SR/.3,1)*np.minimum((n-np.arange(n))/SR/.5,1)
         wavwrite(tmp/'music.wav',music)
-        # Normalize speech, keep score comfortably below narration.
-        run('ffmpeg','-y','-v','error','-i',tmp/'voice.wav','-i',tmp/'music.wav','-filter_complex','[0:a]loudnorm=I=-16:TP=-2:LRA=9[v];[1:a]volume=0.35[m];[v][m]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]','-map','[a]','-ar','48000',tmp/'mixed.wav')
+        # Mix without time-shifting filters; sample count is unchanged.
+        mixed=mix_aligned(voice,music,SR)
+        wavwrite(diagnostic/'mixed-24k.wav',mixed)
+        run('ffmpeg','-y','-v','error','-i',diagnostic/'mixed-24k.wav','-ar','48000',diagnostic/'mixed-48k.wav')
         total=sum(counts)/FPS;base=background()
-        p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',str(tmp/'mixed.wav'),'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','-af',f'apad=whole_dur={total:.6f}','-t',f'{total:.6f}',str(output/'nile-narrated.mp4')],stdin=subprocess.PIPE)
+        p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',str(diagnostic/'mixed-48k.wav'),'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','-t',f'{total:.6f}',str(output/'nile-narrated.mp4')],stdin=subprocess.PIPE)
         try:
             idx=0
             for k,count in enumerate(counts):

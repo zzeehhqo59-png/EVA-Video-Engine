@@ -3,6 +3,7 @@ import json, os, re, subprocess, unicodedata
 from pathlib import Path
 import numpy as np
 from faster_whisper import WhisperModel
+from audio_integrity import physical_check
 
 def norm(text):
     text=unicodedata.normalize('NFC',text)
@@ -52,6 +53,10 @@ class VoiceQA:
         streams={s['codec_type']:s for s in info['streams']}
         vd=float(streams['video']['duration']);ad=float(streams['audio']['duration'])
         a=np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(path),'-map','0:a:0','-ac','1','-ar',str(self.sr),'-f','f32le','-']),dtype='<f4')
+        diagnostic=self.output/'diagnostics';diagnostic.mkdir(exist_ok=True)
+        import soundfile as sf
+        sf.write(diagnostic/'decoded-mp4.wav',a,self.sr,subtype='PCM_16')
+        sf.write(diagnostic/'decoded-tail.wav',a[max(0,len(a)-6*self.sr):],self.sr,subtype='PCM_16')
         tail=vd-windows[-1][1]
         timing_ok=abs(vd-total)<=.08 and abs(ad-total)<=.08 and len(a)/self.sr>=windows[-1][1]+.9 and tail>=1.0
         self.report['timing']={'expected_duration':total,'video_duration':vd,'audio_duration':ad,'last_speech_end':windows[-1][1],'ending_hold':tail,'passed':bool(timing_ok)}
@@ -59,18 +64,17 @@ class VoiceQA:
         for i,((start,end),expected) in enumerate(zip(windows,phrases)):
             l,r=round(start*self.sr),round(end*self.sr)
             mixed=a[l:r];ref=reference[l:r]
-            corr=float(np.corrcoef(mixed,ref)[0,1]) if len(mixed)==len(ref) and len(ref)>1 else 0.
-            # AAC/filter latency can lower sample correlation; compare 20 ms RMS envelopes instead.
-            k=self.sr//50; n=min(len(mixed),len(ref))//k*k
-            if n>=2*k:
-                m=np.sqrt(np.mean(mixed[:n].reshape(-1,k)**2,axis=1))
-                v=np.sqrt(np.mean(ref[:n].reshape(-1,k)**2,axis=1))
-                env=float(np.corrcoef(m,v)[0,1])
-            else:env=0.
-            physical=bool(np.isfinite(env) and env>=.65)
-            self.report['checks'].append({'label':f'mux-audio-{i+1}','start':start,'end':end,'wave_correlation':corr if np.isfinite(corr) else None,'envelope_correlation':env if np.isfinite(env) else None,'passed':physical})
-            all_ok=physical and all_ok
-            all_ok=self.check(mixed,expected,f'final-video-scene-{i+1}') and all_ok
+            physical=physical_check(mixed,ref,self.sr)
+            result={'label':f'mux-audio-{i+1}','start':start,'end':end,**physical}
+            self.report['checks'].append(result);self.save()
+            print(json.dumps(result,ensure_ascii=False),flush=True)
+            all_ok=physical['passed'] and all_ok
+            # Give ASR real context before and after the utterance, never the answer.
+            prev_end=windows[i-1][1] if i else 0.
+            next_start=windows[i+1][0] if i+1<len(windows) else len(a)/self.sr
+            left=max(0,round(max(prev_end,start-.10)*self.sr))
+            right=min(len(a),round(min(next_start,end+.50)*self.sr))
+            all_ok=self.check(a[left:right],expected,f'final-video-scene-{i+1}') and all_ok
         self.report['status']='passed' if all_ok else 'failed';self.save()
         summary=Path(os.environ['GITHUB_STEP_SUMMARY']) if os.environ.get('GITHUB_STEP_SUMMARY') else None
         if summary:
