@@ -15,6 +15,7 @@ from acting import EMOTIONS,GESTURES,draw_face,validate as validate_acting,perfo
 from camera import Camera,Director,apply_camera
 from environment import LOCATIONS,EnvironmentTimeline,paint_back,paint_weather,paint_front,render_location
 from lighting import KINDS,Effects,Pulse,ground_shadow,shade_cast,draw_effects,camera_reaction
+from production import plan_segments,render_segmented,make_key
 from character_builder import PROFILES,profile,draw_base,accessories
 
 W,H,FPS,SR=1280,720,24,24000
@@ -394,8 +395,31 @@ def save_lighting_preview(out):
     sheet.save(out/"lighting-vfx-library.png")
     frames[0].save(out/"lighting-vfx-preview.gif",save_all=True,append_images=frames[1:],duration=100,loop=0,disposal=2)
 
+CREDIT_PAGES=2
+CREDIT_SECONDS=5
+def credit_frame(frame):
+    page=min(CREDIT_PAGES-1,max(0,frame//(CREDIT_SECONDS*FPS)))
+    im=Image.new("RGB",(W,H),"#17272e");d=ImageDraw.Draw(im)
+    d.line((220,170,1060,170),fill="#c7a36c",width=2)
+    if page==0:
+        text(d,(640,110),"ประลองครั้งแรก",46,"#f8e7b9",bold=True)
+        text(d,(640,230),"EVA VIDEO ENGINE",30,"#f8e7b9",bold=True)
+        text(d,(640,290),"ภาพและแอนิเมชันสร้างด้วยโค้ด",32,"#f8eed8")
+        text(d,(640,350),"เสียงพากย์ภาษาไทย",30,"#f8eed8")
+        text(d,(640,410),"Thai Som / NewVoice",25,"#b8c7c9")
+        text(d,(640,565),"COMMERCIAL VOICE RIGHTS NOT CERTIFIED",19,"#b8c7c9")
+    else:
+        text(d,(640,110),"SOUND EFFECT CREDITS",32,"#f8e7b9",bold=True)
+        text(d,(640,217),"Heroes of Hawks Haven sound package - Tuomo Untinen (Reemax)",24,"#f8eed8")
+        text(d,(640,260),"CC BY 3.0  /  Audio trimmed, looped, level-adjusted and mixed",21,"#b8c7c9")
+        text(d,(640,300),"https://creativecommons.org/licenses/by/3.0/",20,"#b8c7c9")
+        text(d,(640,340),"https://opengameart.org/content/rpg-sound-package",20,"#b8c7c9")
+        text(d,(640,410),"50 RPG sound effects - Kenney / CC0",24,"#f8eed8")
+        text(d,(640,455),"https://opengameart.org/content/50-rpg-sound-effects",20,"#b8c7c9")
+    return im
+
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");ap.add_argument("--preview-only",action="store_true");args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");ap.add_argument("--preview-only",action="store_true");ap.add_argument("--resume-dir",default=".eva-cache/render");args=ap.parse_args()
     clock=time.monotonic(); timings={}
     def mark(stage):
         timings[stage]=round(time.monotonic()-clock,2);print(json.dumps({"stage":stage,"elapsed_seconds":timings[stage]}),flush=True)
@@ -407,6 +431,7 @@ def main():
     load_director(pre_lines,pre_starts,doc["characters"])
     environments=load_environments(doc)
     load_effects(doc,pre_lines,pre_starts)
+    for page in range(CREDIT_PAGES):credit_frame(page*CREDIT_SECONDS*FPS)
     mark("glyph-preflight")
     if args.preview_only:
         save_lighting_preview(out)
@@ -466,13 +491,18 @@ def main():
     qa.report["cache"]={"speech_hits":cache.hits,"speech_misses":cache.misses,"source_asr_rechecked":True};qa.save()
     action_ids={c["after_line"] for c in cues}
     samples,ends=allocate(clips,[x["weight"] for x in lines],{i for i,l in enumerate(lines) if l["id"] in action_ids});starts=[x//UNIT for x in samples]
-    total=ends[-1]/FPS; n=ends[-1]*UNIT;voice=np.zeros(n,np.float32);windows=[]
+    story_frames=ends[-1];total_frames=story_frames+CREDIT_PAGES*CREDIT_SECONDS*FPS
+    if total_frames>DURATION*FPS:raise ValueError("Scene plus credits exceeds approved 180-second test budget")
+    total=total_frames/FPS; n=total_frames*UNIT;voice=np.zeros(n,np.float32);windows=[]
     for line,a,pos in zip(lines,clips,samples):
         add(voice,pos,a);line["start_sample"]=pos;line["end_sample"]=pos+len(a);line["end_frame"]=math.ceil((pos+len(a))/UNIT)
         windows.append((pos/SR,(pos+len(a))/SR))
     byid={l["id"]:l for l in lines}
     events=[dict(c,sample=byid[c["after_line"]]["end_sample"]+round(c["offset_seconds"]*SR)) for c in cues]
     bed,fx,mixed=mix(voice,events,bank,ambient,SR)
+    # Credits retain ambience; fade the actual master only at the final second.
+    fade=np.linspace(1.,0.,SR,dtype=np.float32)
+    bed[-SR:]*=fade;fx[-SR:]*=fade[:,None];mixed[-SR:]*=fade[:,None]
     mark("audio-mix-complete")
     gaps=[windows[i+1][0]-windows[i][1] for i in range(len(windows)-1)]
     pacing={"duration_seconds":total,"speech_window_seconds":sum(b-a for a,b in windows),"mean_interline_gap_seconds":float(np.mean(gaps)),"max_interline_gap_seconds":max(gaps),"passed":max(gaps)<=1.2}
@@ -489,26 +519,32 @@ def main():
     effects=load_effects(doc,lines,starts)
     savej(diag/"vfx-timeline.json",{"fps":FPS,"effects":effects.report()})
     base=background();target=out/"scene-paced.mp4"
-    p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(diag/"mixed.wav"),"-c:v","libx264","-threads","4","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","160k","-movflags","+faststart","-t",str(total),str(target)],stdin=subprocess.PIPE)
+    def frame_at(f):
+        if f>=story_frames:return credit_frame(f-story_frames)
+        return draw_frame(base,f/FPS,lines,starts,ends,events,voice,story,acting_cues,director,environments,effects)
+    def state_at(f):
+        return story.snapshot(min(f,story_frames))
+    cuts=[starts[i] for i in range(1,len(lines)) if lines[i]["beat"]!=lines[i-1]["beat"]]+[story_frames]
+    segments=plan_segments(total_frames,cuts,max_frames=20*FPS)
+    root=Path(__file__).resolve().parents[1]
+    sources=sorted(p for folder in ("eva_scene","eva_core","eva_video") for p in (root/folder).iterdir() if p.is_file() and p.suffix in (".py",".json",".txt"))
+    font_paths=[FONT,BOLD,"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+    key=make_key({"fps":FPS,"width":W,"height":H,"frames":total_frames,"cuts":cuts,
+                  "timeline":lines,"events":events,"pillow":Image.__version__,"numpy":np.__version__,
+                  "ffmpeg":subprocess.check_output(["ffmpeg","-version"],text=True).splitlines()[0]},
+                 [*sources,*font_paths,diag/"narration.wav",diag/"mixed.wav"])
+    production_report,info=render_segmented(args.resume_dir,key,segments,frame_at,diag/"mixed.wav",target,W,H,FPS,state_at)
+    savej(out/"production-report.json",production_report)
     thumbs=[]
-    try:
-        for f in range(ends[-1]):
-            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice,story,acting_cues,director,environments,effects)
-            if f in {round(i*(ends[-1]-1)/5) for i in range(6)}:
-                im.save(diag/f"frame-{f//FPS:03d}.png");thumbs.append(im.resize((384,216)))
-                print(f"Rendered {f//FPS}s / {total:.2f}s",flush=True)
-            p.stdin.write(im.tobytes())
-        p.stdin.close()
-        if p.wait()!=0:raise RuntimeError("FFmpeg failed")
-    finally:
-        if p.poll() is None:p.kill();p.wait()
+    for f in sorted({round(i*(story_frames-1)/5) for i in range(6)}):
+        im=frame_at(f);im.save(diag/f"frame-{f//FPS:03d}.png");thumbs.append(im.resize((384,216)))
+    for i in range(CREDIT_PAGES):credit_frame(i*CREDIT_SECONDS*FPS).save(diag/f"credit-page-{i+1}.png")
     mark("render-complete")
     sheet=Image.new("RGB",(1152,432))
     for i,im in enumerate(thumbs):sheet.paste(im,((i%3)*384,(i//3)*216))
     sheet.save(out/"contact-sheet.png")
-    info=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(target)]))
     video=next(s for s in info["streams"] if s["codec_type"]=="video")
-    visual_ok=video["width"]==W and video["height"]==H and int(video["nb_frames"])==ends[-1] and len({im.tobytes() for im in thumbs})==len(thumbs)
+    visual_ok=video["width"]==W and video["height"]==H and int(video["nb_frames"])==total_frames and len({im.tobytes() for im in thumbs})==len(thumbs)
     qa.report["visual_checks"]={"frame_count":video["nb_frames"],"resolution":[W,H],"distinct_sample_frames":len({im.tobytes() for im in thumbs}),"passed":visual_ok,"note":"automated checks, not aesthetic approval"}
     qa.report["source_all_passed"]=source_ok;qa.report["pacing"]=pacing;qa.save()
     # preserve a diagnostic preview without marking it as an approved final.
@@ -519,5 +555,5 @@ def main():
     savej(out/"performance.json",{"elapsed_by_stage_seconds":timings,"cache":qa.report["cache"]})
     if not source_ok or not visual_ok:
         target.unlink(missing_ok=True);qa.fail("Source ASR or visual checks failed");raise RuntimeError("Not approved")
-    savej(out/"render-info.json",{"duration":total,"fps":FPS,"resolution":[W,H],"voices":doc["characters"],"dialogue_count":len(lines),"sfx_cues":len(events),"graphics":"procedural Pillow drawing; no image generation","music_and_sfx":"Attributed CC0 / CC BY 3.0 sound effects and ambience; no repetitive synthesized score","pacing":pacing,"audio_channels":2,"qa":"passed","commercial_voice_rights":"not certified"})
+    savej(out/"render-info.json",{"duration":total,"fps":FPS,"resolution":[W,H],"voices":doc["characters"],"dialogue_count":len(lines),"sfx_cues":len(events),"graphics":"procedural Pillow drawing; no image generation","music_and_sfx":"Attributed CC0 / CC BY 3.0 sound effects and ambience; no repetitive synthesized score","pacing":pacing,"audio_channels":2,"segments":len(segments),"credits_seconds":CREDIT_PAGES*CREDIT_SECONDS,"qa":"passed","commercial_voice_rights":"not certified"})
 if __name__=="__main__":main()

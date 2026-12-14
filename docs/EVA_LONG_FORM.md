@@ -1,0 +1,8 @@
+# Long-form production foundation
+
+- plan_segments: contiguous absolute frame ranges at scene boundaries, at most 20 seconds per encoded chunk in the current scene.
+- chapter_plan: up to 3600 seconds of actual chapter frames, validates explicit identical incoming/outgoing state hashes. This is a planner, not a generic multi-story renderer.
+- render_segmented: video-only H.264 chunks, atomic completion metadata, SHA256 and stream validation; source fingerprint includes timeline, code, fonts, voice and master WAV hashes, software versions. Reuse only validated chunks. Join with a single AAC encode of the original continuous master; no repeated audio encoder priming at scene cuts.
+- Current short scene's full audio pipeline uses the new encoder and 10-second embedded credits. Existing ASR and physical final audio QA are unchanged. Full job caches rendered chunks by exact commit and run; a fresh job can restore checkpoints if cache save succeeded. Abrupt runner termination may prevent cache upload; no guarantee of resumption after cancellation.
+- Fast Preview runs a 96-frame actual-scene/credit encode with synthetic test tones, verifies reuse, intentionally corrupts a chunk and validates selective repair, decodes MP4 and tests waveform correlations across joins. This is not dubbed output.
+- Remaining: generic story/shot blocking across arbitrary chapters, persistent cross-chapter assets and distributed orchestration, streaming audio mixing and chapter-wise QA for an hour, subtitle mixed-script handling, aesthetic review, storage and commercial rights. Current full renderer still has a 180-second safety cap. Do not claim one-hour rendering has been verified.

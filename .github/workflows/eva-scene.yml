@@ -68,7 +68,14 @@ jobs:
           python -m unittest discover -s eva_core -p 'test_*.py'
           python -m unittest discover -s eva_video -p 'test_*.py'
           python -m unittest discover -s eva_scene -p 'test_*.py'
-      - name: Generate and verify scene (full QA retained)
+      - uses: actions/cache/restore@v4
+        id: render-cache
+        with:
+          path: .eva-cache/render
+          key: eva-render-v1-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            eva-render-v1-${{ runner.os }}-${{ github.sha }}-
+      - name: Generate and verify segmented scene (full QA retained)
         timeout-minutes: 16
         run: python -u eva_scene/render_scene.py --output output-scene
       - uses: actions/cache/save@v4
@@ -78,6 +85,11 @@ jobs:
             ~/.cache/huggingface/hub
             .eva-cache/speech
           key: ${{ steps.audio-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/save@v4
+        if: always() && steps.render-cache.outcome == 'success'
+        with:
+          path: .eva-cache/render
+          key: ${{ steps.render-cache.outputs.cache-primary-key }}
       - name: Upload approved scene
         if: success()
         uses: actions/upload-artifact@v4
@@ -91,6 +103,7 @@ jobs:
             output-scene/diagnostics/sfx-credits.json
             output-scene/diagnostics/sfx-attribution.txt
             output-scene/performance.json
+            output-scene/production-report.json
           if-no-files-found: error
           retention-days: 7
       - name: Upload diagnostic results
@@ -102,5 +115,7 @@ jobs:
             output-scene/diagnostics/
             output-scene/qa-report.json
             output-scene/performance.json
+            output-scene/production-report.json
+            .eva-cache/render/*/progress.json
           if-no-files-found: warn
           retention-days: 7
