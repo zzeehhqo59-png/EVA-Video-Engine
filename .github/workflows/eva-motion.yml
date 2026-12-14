@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Verify geometry and contacts
-        run: python -m unittest discover -s eva_motion -p 'test_*.py' -v
+        run: python -m unittest discover -s eva_motion -p 'test_rig.py' -v
       - name: Prepare minimal rendering dependencies
         run: |
           if ! command -v ffmpeg || ! test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf; then
@@ -31,8 +31,10 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
           fi
           python -m pip install --disable-pip-version-check --timeout 25 --retries 1 'Pillow==11.3.0'
-      - name: Render motion-only previews at 24 FPS
-        timeout-minutes: 2
+      - name: Check original EVA character artwork
+        run: python -m unittest discover -s eva_motion -p 'test_style.py' -v
+      - name: Render motion and original courtyard previews at 24 FPS
+        timeout-minutes: 3
         run: python -u eva_motion/preview.py --output motion-output
       - uses: actions/upload-artifact@v4
         with:

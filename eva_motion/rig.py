@@ -1,4 +1,4 @@
-"""Rig V2 research prototype: original depth-aware pose evaluation.
+"""Rig V2.1: compact EVA chibi proportions and depth-aware pose evaluation.
 Units are design pixels, +Y up, +Z forward, anatomical +X right.
 No legacy arm/leg sine rig; immutable joints and explicit world contacts.
 """
@@ -7,11 +7,13 @@ from math import sin,cos,sqrt,pi,acos,atan2,isfinite
 from types import MappingProxyType
 
 FPS=24
-THIGH,SHIN=45.,44.
-UPPER,FORE=31.,28.
-HEEL,BALL,TOE=-8.,12.,19.
-ANKLE=10.
-STEP=28.
+THIGH,SHIN=26.,25.
+UPPER,FORE=27.,25.
+HEEL,BALL,TOE=-7.,9.,14.
+ANKLE=9.
+STEP=18.
+DISTANCE=STEP*6
+REST_PELVIS=ANKLE+50.7
 LANDS=(18,30,42,54,66,78,90)
 END=108
 
@@ -38,9 +40,9 @@ def curve(keys,t):
     return keys[-1][1]
 def root_path(f):
     # Cubic Hermite with a constant interior cadence and eased entrance/exit.
-    keys=[(0,0.,0.),(8,0.,0.),(18,14.,STEP/12),
+    keys=[(0,0.,0.),(8,0.,0.),(18,STEP*.5,STEP/12),
           *[(t,STEP*(i+.5),STEP/12) for i,t in enumerate(LANDS[1:6],1)],
-          (90,168.,0.),(END,168.,0.)]
+          (90,DISTANCE,0.),(END,DISTANCE,0.)]
     for (a,x,m),(b,y,n) in zip(keys,keys[1:]):
         if f<=b:
             u=clamp((f-a)/(b-a));v=b-a
@@ -66,7 +68,7 @@ def sole(x,z,angle,pivot=0.,height=0.,contact="swing"):
     return Foot(pt(ANKLE,0),heel,ball,toe,contact,anchor)
 
 def steps_for(side):
-    return [(t-10,t,STEP*(i+1) if i<6 else 168.) for i,t in enumerate(LANDS) if (i%2==0)==(side==-1)]
+    return [(t-10,t,STEP*(i+1) if i<6 else DISTANCE) for i,t in enumerate(LANDS) if (i%2==0)==(side==-1)]
 def foot_at(f,side):
     x=side*12.;pos=0.;land=-100.
     for lift,down,dest in steps_for(side):
@@ -87,7 +89,7 @@ def foot_at(f,side):
             q=smooth(u)
             z=z0+(z1-z0)*q
             angle=curve([(0,-24),(.26,-12),(.65,3),(1,12)],u)
-            y=y0+(y1-y0)*q+curve([(0,0),(.27,10),(.56,15),(.83,7),(1,0)],u)
+            y=y0+(y1-y0)*q+curve([(0,0),(.27,6),(.56,8),(.83,4),(1,0)],u)
             # The ankle trajectory stays above the floor even on the toe side.
             y=max(y,-min(HEEL*sin(rad(angle)),(BALL if angle<0 else TOE)*sin(rad(angle))))
             return sole(x,z,angle,height=y)
@@ -122,32 +124,32 @@ def evaluate(frame):
     active=smooth((f-5)/10)*(1-smooth((f-78)/18))
     phase=((f-18)%24)/24
     half=(phase*2)%1
-    body=curve([(0,0),(.25,-4),(.5,0),(.75,2),(1,0)],half)
+    body=curve([(0,0),(.25,-2.2),(.5,0),(.75,1.2),(1,0)],half)
     twist=curve([(0,1),(.25,0),(.5,-1),(.75,0),(1,1)],phase)
     hipyaw=rad(6*twist*active);chestyaw=rad(-9*twist*active)
     shift=active*curve([(0,-2),(.25,-3),(.5,2),(.75,3),(1,-2)],phase)
     feet={s:foot_at(f,s) for s in (-1,1)}
-    py=98.5+active*(-4+body)
+    py=REST_PELVIS+active*(-2.2+body)
     # Keep both legs within range by adjusting pelvis, never planted feet.
     for s in (-1,1):
         o=yaw((s*12.,0.,0.),hipyaw);a=feet[s].ankle
         h2=(shift+o[0]-a[0])**2+(z+o[2]-a[2])**2
-        py=min(py,a[1]+sqrt(max(0,88.7**2-h2)))
+        py=min(py,a[1]+sqrt(max(0,50.8**2-h2)))
     pelvis=(shift,py,z)
     lumbar=add(pelvis,(0,19,active*2))
-    chest=add(lumbar,(0,23,active*3))
+    chest=add(lumbar,(0,33,active*2))
     neck=add(chest,(0,10,active*1))
-    head=add(neck,(0,29,1.))
+    head=add(neck,(0,43,1.))
     j={"pelvis":pelvis,"lumbar":lumbar,"chest":chest,"neck":neck,"head":head}
     for s in (-1,1):
         label="L" if s<0 else "R"
         hip=add(pelvis,yaw((s*12.,0.,0.),hipyaw));a=feet[s].ankle
         knee=solve(hip,a,THIGH,SHIN,yaw((0,0,1),hipyaw))
-        shoulder=add(chest,yaw((s*22.,3.,0.),chestyaw))
+        shoulder=add(chest,yaw((s*29.,3.,0.),chestyaw))
         # Opposite arm travels forward as that foot trails. Authored lagged channels.
         ph=(phase+(0 if s<0 else .5))%1
-        a1=rad(active*curve([(0,-24),(.25,-4),(.5,24),(.75,5),(1,-24)],ph))
-        bend=rad(10+active*curve([(0,9),(.25,3),(.5,15),(.75,8),(1,9)],(ph+.96)%1))
+        a1=rad(active*curve([(0,-19),(.25,-3),(.5,19),(.75,4),(1,-19)],ph))
+        bend=rad(9+active*curve([(0,7),(.25,2),(.5,11),(.75,6),(1,7)],(ph+.96)%1))
         elbow=add(shoulder,yaw((s*3.,-sqrt(UPPER**2-9)*cos(a1),sqrt(UPPER**2-9)*sin(a1)),chestyaw))
         a2=a1+bend
         wrist=add(elbow,yaw((0,-FORE*cos(a2),FORE*sin(a2)),chestyaw))

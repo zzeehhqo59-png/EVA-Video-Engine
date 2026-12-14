@@ -1,5 +1,5 @@
 import math,unittest
-from rig import evaluate,END,THIGH,SHIN,UPPER,FORE,flex,project,LANDS,length,sub
+from rig import evaluate,END,THIGH,SHIN,UPPER,FORE,flex,project,LANDS,length,sub,DISTANCE,REST_PELVIS
 class RigTests(unittest.TestCase):
     def test_rest_geometry(self):
         for f in (0,END):
@@ -8,7 +8,7 @@ class RigTests(unittest.TestCase):
                 angle=flex(*(p.joints[k+"_"+s] for k in ("hip","knee","ankle")))
                 self.assertTrue(5<angle<15,angle)
         self.assertEqual(evaluate(0).root[2],0)
-        self.assertEqual(evaluate(END).root[2],168)
+        self.assertEqual(evaluate(END).root[2],DISTANCE)
     def test_all_lengths_and_floor(self):
         for i in range(END*4+1):
             p=evaluate(i/4)
@@ -47,5 +47,5 @@ class RigTests(unittest.TestCase):
             self.assertGreaterEqual(p.root[2]+1e-8,last);last=p.root[2]
             for angle in (0,52,90):
                 for q in p.joints.values():self.assertTrue(all(math.isfinite(v) for v in project(q,angle)))
-        self.assertAlmostEqual(project((0,0,168),90)[0],168)
+        self.assertAlmostEqual(project((0,0,DISTANCE),90)[0],DISTANCE)
 if __name__=="__main__":unittest.main()
