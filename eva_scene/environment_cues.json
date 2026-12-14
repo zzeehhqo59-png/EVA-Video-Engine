@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scenes": {
+    "arrival": "sect_day",
+    "meeting": "sect_day",
+    "challenge": "sect_day",
+    "duel": "sect_day",
+    "surprise": "sect_day",
+    "magic": "sect_day",
+    "ending": "sect_day"
+  }
+}

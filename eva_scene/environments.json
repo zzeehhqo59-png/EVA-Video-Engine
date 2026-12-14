@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "locations": {
+    "sect_day": {
+      "kind": "courtyard",
+      "time": "day",
+      "weather": "mist",
+      "seed": 17
+    },
+    "mountain_dawn": {
+      "kind": "mountain",
+      "time": "dawn",
+      "weather": "clear",
+      "seed": 23
+    },
+    "forest_rain": {
+      "kind": "forest",
+      "time": "day",
+      "weather": "rain",
+      "seed": 31
+    },
+    "village_dusk": {
+      "kind": "village",
+      "time": "dusk",
+      "weather": "clear",
+      "seed": 43
+    },
+    "city_night": {
+      "kind": "city",
+      "time": "night",
+      "weather": "rain",
+      "seed": 59
+    },
+    "room_night": {
+      "kind": "interior",
+      "time": "night",
+      "weather": "clear",
+      "seed": 61
+    },
+    "mountain_snow": {
+      "kind": "mountain",
+      "time": "day",
+      "weather": "snow",
+      "seed": 23
+    }
+  }
+}

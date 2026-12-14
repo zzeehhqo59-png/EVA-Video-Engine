@@ -12,7 +12,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_core"))
 from text_guard import subtitle, select_font
 from prop_motion import View, draw_cast, duel_story, showcase_story
 from acting import EMOTIONS,GESTURES,draw_face,validate as validate_acting,performance,blink
-from camera import Director,apply_camera
+from camera import Camera,Director,apply_camera
+from environment import LOCATIONS,EnvironmentTimeline,paint_back,paint_weather,paint_front,render_location
 from character_builder import PROFILES,profile,draw_base,accessories
 
 W,H,FPS,SR=1280,720,24,24000
@@ -118,7 +119,7 @@ def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,manag
     if face<0:im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     return im
 
-def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None,director=None):
+def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None,director=None,environments=None):
     f=int(round(t*FPS));i=max(0,min(len(lines)-1,bisect.bisect_right(starts,f)-1))
     line=lines[i];beat=line["beat"]; start=starts[i]; end=ends[i]
     u=max(0,(f-start)/FPS);talk=start<=f<line["end_frame"]
@@ -168,6 +169,12 @@ def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None
             pose="gesture:"+perf.gesture;tick=perf.tick
         views.append(View(role,role,x,y,face,pose,tick,bool(perf.mouth),False,talk and line["character"]==role,gait,
                           expression=perf.expression,gaze=perf.gaze,eyelid=perf.eyelid,mouth_level=perf.mouth))
+    anchors={v.actor:(v.x,v.y,snapshot["actors"][v.actor]["altitude"]) for v in views}
+    cam=director.camera(f,anchors) if director is not None else Camera(W/2,H/2,1.)
+    env=environments.at(beat) if environments is not None else None
+    if env is not None:
+        im=paint_back(env,cam)
+        paint_weather(im,env,t)
     draw_cast(im,snapshot,views,sprite)
     d=ImageDraw.Draw(im)
     # timed action effects: gold aura, slash arcs, impact and floating sparks.
@@ -183,9 +190,8 @@ def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None
             px=cx+math.cos(a)*r;py=cy+math.sin(a)*r
             d.ellipse((px-2,py-2,px+2,py+2),fill="#f9e1a6")
     # Camera affects only the world, never screen-space text and letterboxing.
-    if director is not None:
-        anchors={v.actor:(v.x,v.y,snapshot["actors"][v.actor]["altitude"]) for v in views}
-        im=apply_camera(im,director.camera(f,anchors))
+    if env is not None:paint_front(im,env,t)
+    if director is not None:im=apply_camera(im,cam)
     d=ImageDraw.Draw(im)
     # restrained cinematic framing; dialogue only while relevant.
     d.rectangle((0,0,W,35),fill="#17272e");d.rectangle((0,655,W,H),fill="#17272e")
@@ -253,6 +259,10 @@ def save_acting_preview(out):
             d=ImageDraw.Draw(im);d.rectangle((0,0,640,30),fill="#17272e");text(d,(320,15),g.upper()+" / "+e.upper(),16,"#f8e7b9")
             frames.append(im)
     frames[0].save(out/"acting-preview.gif",save_all=True,append_images=frames[1:],duration=83,loop=0,disposal=2)
+def load_environments(doc):
+    raw=json.loads(Path(__file__).with_name("environment_cues.json").read_text(encoding="utf8"))
+    return EnvironmentTimeline(raw,[scene["id"] for scene in doc["scenes"]])
+
 def load_director(lines,starts,actors):
     raw=json.loads(Path(__file__).with_name("camera_cues.json").read_text(encoding="utf8"))
     return Director(raw,lines,starts,actors,W,H,FPS)
@@ -270,10 +280,11 @@ def save_camera_preview(out,doc):
     director=load_director(lines,starts,doc["characters"])
     acting=validate_acting(json.loads(Path(__file__).with_name("acting_cues.json").read_text(encoding="utf8")),lines,doc["characters"])
     story=duel_story(starts,lines);base=background();voice=np.zeros(ends[-1]*UNIT,np.float32)
+    environments=load_environments(doc)
     # Sample the actual full-render path. Preview is 6 fps; original scene stays 24 fps.
     frames=[]
     for f in range(0,ends[-1],4):
-        im=draw_frame(base,f/FPS,lines,starts,ends,[],voice,story,acting,director)
+        im=draw_frame(base,f/FPS,lines,starts,ends,[],voice,story,acting,director,environments)
         frames.append(im.resize((640,360),Image.Resampling.LANCZOS))
     frames[0].save(out/"cinematic-preview.gif",save_all=True,append_images=frames[1:],duration=167,loop=0,disposal=2)
     chosen=[]
@@ -281,7 +292,7 @@ def save_camera_preview(out,doc):
         shot=next((s for s in director.shots if s.mode==mode),None)
         if shot is None:continue
         f=min(ends[-1]-1,shot.frame+max(8,shot.ease_frames))
-        im=draw_frame(base,f/FPS,lines,starts,ends,[],voice,story,acting,director).resize((640,360))
+        im=draw_frame(base,f/FPS,lines,starts,ends,[],voice,story,acting,director,environments).resize((640,360))
         chosen.append((mode,im))
     sheet=Image.new("RGB",(1280,390*3),"#17272e")
     d=ImageDraw.Draw(sheet)
@@ -324,6 +335,24 @@ def save_character_preview(out):
             frames.append(im)
     frames[0].save(out/"character-animation-preview.gif",save_all=True,append_images=frames[1:],duration=83,loop=0,disposal=2)
 
+def save_environment_preview(out):
+    ids=list(LOCATIONS);sheet=Image.new("RGB",(1280,390*math.ceil(len(ids)/2)),"#17272e")
+    d=ImageDraw.Draw(sheet);frames=[]
+    for i,id in enumerate(ids):
+        env=LOCATIONS[id];x=i%2*640;y=i//2*390
+        im=render_location(env,t=1.0).resize((640,360),Image.Resampling.LANCZOS)
+        sheet.paste(im,(x,y))
+        text(d,(x+320,y+375),id.upper().replace("_"," "),18,"#f8e7b9")
+        for j in range(12):
+            cam=Camera(480+320*j/11,360,1.5)
+            frame=apply_camera(render_location(env,cam,j/6),cam).resize((640,360),Image.Resampling.LANCZOS)
+            fd=ImageDraw.Draw(frame);fd.rectangle((0,0,640,28),fill="#17272e")
+            text(fd,(320,14),id.upper().replace("_"," "),16,"#f8e7b9")
+            frames.append(frame)
+    sheet.save(out/"environment-library.png")
+    frames[0].save(out/"environment-preview.gif",save_all=True,append_images=frames[1:],duration=167,loop=0,disposal=2)
+    savej(out/"environment-info.json",{"locations":ids,"layers":["sky","far","mid","ground","foreground"],"weather_layers":2,"preview_only":True})
+
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");ap.add_argument("--preview-only",action="store_true");args=ap.parse_args()
     clock=time.monotonic(); timings={}
@@ -335,8 +364,10 @@ def main():
     validate_text_assets(doc)
     pre_lines,pre_starts,_=preview_timeline(doc)
     load_director(pre_lines,pre_starts,doc["characters"])
+    environments=load_environments(doc)
     mark("glyph-preflight")
     if args.preview_only:
+        save_environment_preview(out)
         save_character_preview(out)
         save_walk_preview(diag)
         save_prop_preview(out)
@@ -411,12 +442,13 @@ def main():
     acting_cues=validate_acting(json.loads(Path(__file__).with_name("acting_cues.json").read_text(encoding="utf8")),lines,doc["characters"])
     director=load_director(lines,starts,doc["characters"])
     savej(diag/"camera-timeline.json",{"fps":FPS,"shots":director.report()})
+    savej(diag/"environment-timeline.json",{"scenes":{k:v.id for k,v in environments.scenes.items()}})
     base=background();target=out/"scene-paced.mp4"
     p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(diag/"mixed.wav"),"-c:v","libx264","-threads","4","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","160k","-movflags","+faststart","-t",str(total),str(target)],stdin=subprocess.PIPE)
     thumbs=[]
     try:
         for f in range(ends[-1]):
-            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice,story,acting_cues,director)
+            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice,story,acting_cues,director,environments)
             if f in {round(i*(ends[-1]-1)/5) for i in range(6)}:
                 im.save(diag/f"frame-{f//FPS:03d}.png");thumbs.append(im.resize((384,216)))
                 print(f"Rendered {f//FPS}s / {total:.2f}s",flush=True)
