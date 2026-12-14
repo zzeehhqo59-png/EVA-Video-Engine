@@ -13,6 +13,9 @@ on:
         default: thai_som
 permissions:
   contents: read
+concurrency:
+  group: eva-video-qa-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   render:
     runs-on: ubuntu-24.04
@@ -31,11 +34,23 @@ jobs:
         env:
           EVA_VOICE: ${{ inputs.voice || 'thai_som' }}
         run: python eva_video/render_nile.py --voice "$EVA_VOICE" --output output
-      - name: Upload QA report and verified output
+      - name: Upload verified video only if QA passes
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eva-nile-verified-video
+          path: |
+            output/nile-narrated.mp4
+            output/preview.png
+            output/render-info.json
+            output/qa-report.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload diagnostic report even on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: eva-nile-complete-video
-          path: output/
-          if-no-files-found: error
+          name: eva-narration-qa-report
+          path: output/qa-report.json
+          if-no-files-found: warn
           retention-days: 7
