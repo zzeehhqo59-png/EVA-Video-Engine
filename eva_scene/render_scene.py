@@ -11,6 +11,8 @@ from recorded_sfx import prepare, mix
 from arm_rig import CANVAS, ORIGIN, draw_arm
 from walk_rig import travel, draw_leg, REST
 from verify_audio import VoiceQA
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_core"))
+from text_guard import subtitle, select_font
 
 W,H,FPS,SR=1280,720,24,24000
 DURATION=180
@@ -21,9 +23,19 @@ NAMES={"hero":"หลิน","girl":"เหมย","narrator":"ผู้บร�
 def run(*args): subprocess.run(list(map(str,args)),check=True)
 def savej(path,obj): path.write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding="utf8")
 @lru_cache(maxsize=32)
-def font(size,bold=False): return ImageFont.truetype(BOLD if bold else FONT,size)
+def font(size,bold=False,content=""):
+    latin="/usr/share/fonts/truetype/dejavu/DejaVuSans"+("-Bold" if bold else "")+".ttf"
+    thai=BOLD if bold else FONT
+    path=select_font(content,(latin,thai) if content.isascii() else (thai,latin))
+    return ImageFont.truetype(path,size,layout_engine=ImageFont.Layout.RAQM)
 def text(d,xy,s,size,fill,anchor="mm",bold=False):
-    d.text(xy,s,fill=fill,font=font(size,bold),anchor=anchor)
+    d.text(xy,s,fill=fill,font=font(size,bold,s),anchor=anchor)
+def validate_text_assets(doc):
+    strings=[("ประลองครั้งแรก",True),("EVA / ANIMATION TEST",False),("จบฉากทดลอง",False)]
+    strings.extend((subtitle(NAMES[line["character"]],line["display_text"]),False)
+                   for scene in doc["scenes"] for line in scene["dialogue"])
+    for value,bold in strings:font(32,bold,value)
+    print(f"Glyph preflight passed: {len(strings)} strings",flush=True)
 def ease(x):
     x=max(0,min(1,x));return x*x*(3-2*x)
 def decode(p):
@@ -185,9 +197,11 @@ def draw_frame(base,t,lines,starts,ends,events,voice):
         text(d,(640,95),"ประลองครั้งแรก",46,"#f8e7b9",bold=True)
         text(d,(640,150),"EVA / ANIMATION TEST",20,"#e8d6a8")
     if talk:
-        s=line["display_text"];size=32
-        while d.textlength(s,font=font(size))>1100 and size>18:size-=1
-        text(d,(640,687),NAMES[line["character"]]+"  |  "+s,size,"#f8eed8")
+        s=subtitle(NAMES[line["character"]],line["display_text"]);size=32
+        while d.textlength(s,font=font(size,False,s))>1160 and size>18:size-=1
+        if d.textlength(s,font=font(size,False,s))>1160:
+            raise ValueError("Subtitle too wide; split dialogue before rendering: "+s)
+        text(d,(640,687),s,size,"#f8eed8")
     elif beat=="ending" and f>=ends[-1]-30:
         text(d,(640,685),"จบฉากทดลอง",26,"#f8eed8")
     return im
@@ -211,6 +225,7 @@ def main():
     save_walk_preview(diag)
     doc=validate_manifest(json.loads(Path(__file__).with_name("scene.json").read_text(encoding="utf8")))
     if not features.check_feature("raqm"):raise RuntimeError("RAQM required")
+    validate_text_assets(doc)
     lines=[];cues=[]
     for scene in doc["scenes"]:
         for line in scene["dialogue"]:lines.append(dict(line,beat=scene["id"],voice=doc["characters"][line["character"]]))
