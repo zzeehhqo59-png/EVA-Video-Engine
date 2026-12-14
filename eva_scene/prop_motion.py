@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from PIL import ImageDraw
 from arm_rig import CANVAS,arm_joints,reach_joints
 from walk_rig import REST
+from character_builder import profile
 # Resolve the sibling core module independently of renderer import order.
 CORE = str(Path(__file__).resolve().parents[1] / "eva_core")
 if CORE not in sys.path: sys.path.insert(0, CORE)
@@ -223,9 +224,9 @@ def draw_cast(im,snapshot,views,sprite):
             v=layout.views[loc["ref"]]
             hand=layout.targets.get((v.actor,loc["slot"]),v.hand(loc["slot"]))
             if math.dist(hand,item["p"])<14:
-                x,y=hand;d.ellipse((x-7,y-7,x+7,y+7),fill="#f4cfaa",outline=INK,width=2)
+                x,y=hand;d.ellipse((x-7,y-7,x+7,y+7),fill=profile(v.role).skin,outline=INK,width=2)
     for (actor,slot),(x,y) in layout.targets.items():
-        d.ellipse((x-7,y-7,x+7,y+7),fill="#f4cfaa",outline=INK,width=2)
+        d.ellipse((x-7,y-7,x+7,y+7),fill=profile(layout.views[actor].role).skin,outline=INK,width=2)
     for v in views:
         if v.altitude>1:
             t=snapshot["frame"]/24

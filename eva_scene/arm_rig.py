@@ -79,11 +79,11 @@ def reach_joints(side,target):
     wr=(el[0]+34*wx,el[1]+34*wy)
     return sh,el,wr,hand,math.atan2(wx,wy)
 
-def draw_arm(d,side,pose,tick,speaking,robe,light,skin,ink,weapon=False,target=None):
+def draw_arm(d,side,pose,tick,speaking,robe,light,skin,ink,weapon=False,target=None,accent="#dfb775"):
     sh,el,wr,hand,angle=reach_joints(side,target) if target is not None else arm_joints(side,pose,tick,speaking)
     sleeve(d,sh,el,13,16,robe,ink)
     x,y=el;d.ellipse((x-14,y-14,x+14,y+14),fill=robe,outline=ink,width=2)
     sleeve(d,el,wr,15,11,light,ink)
-    sleeve(d,point(wr,angle+math.pi,6),wr,12,12,"#dfb775",ink)
+    sleeve(d,point(wr,angle+math.pi,6),wr,12,12,accent,ink)
     if weapon:draw_sword(d,hand,angle)
     x,y=hand;d.ellipse((x-9,y-9,x+9,y+9),fill=skin,outline=ink,width=2)

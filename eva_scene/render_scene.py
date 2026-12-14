@@ -13,13 +13,14 @@ from text_guard import subtitle, select_font
 from prop_motion import View, draw_cast, duel_story, showcase_story
 from acting import EMOTIONS,GESTURES,draw_face,validate as validate_acting,performance,blink
 from camera import Director,apply_camera
+from character_builder import PROFILES,profile,draw_base,accessories
 
 W,H,FPS,SR=1280,720,24,24000
 DURATION=180
 UNIT=SR//FPS
 FONT="/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf"
 BOLD="/usr/share/fonts/truetype/noto/NotoSansThai-Bold.ttf"
-NAMES={"hero":"หลิน","girl":"เหมย","narrator":"ผู้บรรยาย"}
+NAMES={**{k:v.name for k,v in PROFILES.items()},"narrator":"ผู้บรรยาย"}
 def run(*args): subprocess.run(list(map(str,args)),check=True)
 def savej(path,obj): path.write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding="utf8")
 @lru_cache(maxsize=32)
@@ -94,33 +95,20 @@ def background():
 @lru_cache(maxsize=512)
 def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,managed_props=False,left_target=None,right_target=None,expression=None,gaze=0,eyelid=1.,mouth_level=0):
     im=Image.new("RGBA",(250,300));d=ImageDraw.Draw(im)
-    ink="#303744";skin="#f4cfaa";hair="#263743" if role=="hero" else "#342d45"
-    robe="#397b83" if role=="hero" else "#a65771";light="#80b5b5" if role=="hero" else "#d99aa6"
-    gold="#dfb775";x=125;y=0
-    # Trousers and boots are drawn by the separate leg rig.
-    poly(d,[(x-35,158),(x+35,158),(x+50,236),(x+12,244),(x,229),(x-12,244),(x-50,236)],robe,ink,4)
-    poly(d,[(x-28,158),(x+3,185),(x+30,158),(x+18,207),(x-18,207)],light,ink,2)
-    d.rectangle((x-35,205,x+35,218),fill=gold,outline=ink,width=2)
-    # silhouette, face, asymmetric side-swept hair, bun and ribbon
-    d.ellipse((46,31,204,190),fill=hair,outline=ink,width=4)
-    d.ellipse((106,8,146,55),fill=hair,outline=ink,width=3)
-    d.rounded_rectangle((99,37,151,47),radius=4,fill=gold)
-    d.ellipse((56,56,194,185),fill=skin,outline=ink,width=4)
-    poly(d,[(53,88),(59,56),(92,35),(143,38),(181,53),(196,92),(166,75),(150,112),(125,77),(95,99),(82,73)],hair,ink,2)
-    if role=="girl":
-        for xx in [50,188]:
-            d.rounded_rectangle((xx-8,93,xx+8,178),radius=7,fill=hair)
-            d.ellipse((xx-7,162,xx+7,176),fill=gold)
+    p=profile(role)
+    ink="#303744";skin=p.skin;robe=p.primary;light=p.secondary
+    draw_base(d,p)
     if expression is None:
         expression=EMOTIONS["determined" if pose=="attack" else "neutral"]
         eyelid=0. if blink else 1.
         mouth_level=2 if mouth else 0
-    draw_face(d,role,expression,gaze,eyelid,mouth_level,ink)
+    draw_face(d,role,expression,gaze,eyelid,mouth_level,ink,iris=p.iris,skin=p.skin)
+    accessories(d,p)
     canvas=Image.new("RGBA",CANVAS);canvas.paste(im,ORIGIN,im);d=ImageDraw.Draw(canvas)
-    draw_arm(d,-1,pose,tick,speaking,robe,light,skin,ink,target=left_target)
-    draw_arm(d,1,pose,tick,speaking,robe,light,skin,ink,weapon=not managed_props and role=="girl" and pose in ("ready","attack"),target=right_target)
+    draw_arm(d,-1,pose,tick,speaking,robe,light,skin,ink,target=left_target,accent=p.accent)
+    draw_arm(d,1,pose,tick,speaking,robe,light,skin,ink,weapon=not managed_props and role=="girl" and pose in ("ready","attack"),target=right_target,accent=p.accent)
     legs=Image.new('RGBA',CANVAS);ld=ImageDraw.Draw(legs)
-    for side in (-1,1):draw_leg(ld,gait,side,ink)
+    for side in (-1,1):draw_leg(ld,gait,side,ink,p.trousers,p.boots)
     legs.alpha_composite(canvas,(0,gait[4]))
     im=legs
     if face<0:im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -299,6 +287,33 @@ def save_camera_preview(out,doc):
     sheet.save(out/"camera-shot-library.png")
     savej(out/"camera-preview-timeline.json",{"synthetic_timing":True,"fps":FPS,"shots":director.report()})
 
+def save_character_preview(out):
+    # Same renderer and animation rig as the full scene, no neural audio.
+    ids=list(PROFILES);cols=3;cell_w,cell_h=360,350
+    sheet=Image.new("RGB",(cols*cell_w,math.ceil(len(ids)/cols)*cell_h),"#182c34")
+    d=ImageDraw.Draw(sheet)
+    for i,id in enumerate(ids):
+        x=i%cols*cell_w;y=i//cols*cell_h;p=profile(id)
+        d.rounded_rectangle((x+9,y+9,x+cell_w-9,y+cell_h-9),radius=13,fill="#e4d5b7")
+        d.ellipse((x+116,y+252,x+244,y+278),fill="#b9b2a1")
+        sp=sprite(id,1,"idle",False,False,False,managed_props=True,expression=EMOTIONS["neutral"])
+        crop=sp.crop((75,0,445,335)).resize((296,268),Image.Resampling.LANCZOS)
+        sheet.paste(crop,(x+32,y+8),crop)
+        text(d,(x+180,y+298),p.name,25,"#263743",bold=True)
+        text(d,(x+180,y+328),p.costume.upper()+" / "+p.hair_style.upper(),16,"#526269")
+    sheet.save(out/"character-library.png")
+    frames=[];base=background().resize((640,360),Image.Resampling.LANCZOS)
+    for i,id in enumerate(ids):
+        for f in range(0,24,2):
+            im=base.copy();pose="gesture:explain" if i%2==0 else "gesture:celebrate"
+            sp=sprite(id,1 if i%2==0 else -1,pose,False,False,False,f,False,REST,True,
+                      expression=EMOTIONS["happy" if i%2==0 else "determined"],eyelid=blink(i*24+f,id))
+            sp=sp.resize((416,304),Image.Resampling.LANCZOS);im.paste(sp,(112,28),sp)
+            d=ImageDraw.Draw(im);d.rectangle((0,0,640,35),fill="#17272e")
+            text(d,(320,17),profile(id).name+" / "+profile(id).costume,20,"#f8e7b9")
+            frames.append(im)
+    frames[0].save(out/"character-animation-preview.gif",save_all=True,append_images=frames[1:],duration=83,loop=0,disposal=2)
+
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");ap.add_argument("--preview-only",action="store_true");args=ap.parse_args()
     clock=time.monotonic(); timings={}
@@ -316,6 +331,7 @@ def main():
         save_prop_preview(out)
         save_acting_preview(out)
         save_camera_preview(out,doc)
+        save_character_preview(out)
         sheet=Image.new("RGB",(1040,760),"#e1d3b1")
         for i,(role,face,pose,tick) in enumerate([("hero",1,"idle",0),("girl",-1,"ready",0),("girl",1,"attack",6),("girl",-1,"attack",18)]):
             sp=sprite(role,face,pose,False,False,False,tick,False,REST)

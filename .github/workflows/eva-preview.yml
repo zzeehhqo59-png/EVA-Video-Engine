@@ -39,6 +39,7 @@ jobs:
           python -m unittest discover -s eva_scene -p "test_prop_motion.py" -v
           python -m unittest discover -s eva_scene -p "test_acting.py" -v
           python -m unittest discover -s eva_scene -p "test_camera.py" -v
+          python -m unittest discover -s eva_scene -p "test_character.py" -v
       - name: Render camera, acting, props and subtitle previews (no speech models)
         timeout-minutes: 2
         run: python -u eva_scene/render_scene.py --preview-only --output preview-output

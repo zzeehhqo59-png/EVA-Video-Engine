@@ -67,11 +67,11 @@ def leg_joints(gait,side):
     knee=((hip[0]+ankle[0])/2+vy/r*h,(hip[1]+ankle[1])/2-vx/r*h)
     return hip,knee,ankle
 
-def draw_leg(d,gait,side,ink):
+def draw_leg(d,gait,side,ink,trousers=None,boots="#28373e"):
     h,k,a=leg_joints(gait,side)
-    color="#344b55" if side==-1 else "#47606b"
+    color=trousers or ("#344b55" if side==-1 else "#47606b")
     d.line([h,k,a],fill=ink,width=22,joint="curve")
     d.line([h,k,a],fill=color,width=16,joint="curve")
     x,y=a
-    d.rounded_rectangle((x-10,y-8,x+20,y+11),radius=6,fill="#28373e",outline=ink,width=2)
+    d.rounded_rectangle((x-10,y-8,x+20,y+11),radius=6,fill=boots,outline=ink,width=2)
     d.line((x-6,y+8,x+16,y+8),fill="#74858a",width=2)

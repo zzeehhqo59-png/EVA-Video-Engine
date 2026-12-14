@@ -1,5 +1,6 @@
 """Reusable deterministic acting layer. No TTS or genre dependencies."""
 import math, hashlib
+from PIL import ImageColor
 from dataclasses import dataclass
 # eye height, outer brow, inner brow, smile, lip width, blush
 EMOTIONS={
@@ -59,7 +60,7 @@ def performance(cues,actor,lines,starts,ends,index,frame,voice,sr,fps=24):
     active=max(1,min(duration-1,round(1.4*fps)))
     tick=round(24*min(1,age/active))
     return Performance(expr,gaze,blink(frame,actor),mouth_level(voice,frame,sr,fps) if talking else 0,current[1],tick)
-def draw_face(d,role,expr,gaze,eyelid,mouth,ink):
+def draw_face(d,role,expr,gaze,eyelid,mouth,ink,iris=None,skin="#f4cfaa"):
     eye,outer,inner,smile,width,blush=expr
     for i,x in enumerate((99,153)):
         left,right=(outer,inner) if i==0 else (inner,outer)
@@ -69,10 +70,10 @@ def draw_face(d,role,expr,gaze,eyelid,mouth,ink):
         else:
             d.ellipse((x-12,126-h,x+12,126+h),fill="#fff3de",outline=ink,width=2)
             ph=max(1,h-3);cx=x+gaze
-            d.ellipse((cx-6,126-ph,cx+6,126+ph),fill="#35566b" if role=="hero" else "#75465f")
+            d.ellipse((cx-6,126-ph,cx+6,126+ph),fill=iris or ("#35566b" if role=="hero" else "#75465f"))
             if h>6:d.ellipse((cx-3,126-ph+2,cx+1,126-ph+6),fill="white")
         if blush>.05:
-            color=tuple(round(a+(b-a)*blush) for a,b in zip((244,207,170),(225,139,139)))
+            color=tuple(round(a+(b-a)*blush) for a,b in zip(ImageColor.getrgb(skin),(225,139,139)))
             d.ellipse((x-12,146,x+12,152),fill=color)
     x,y=125,157;w=9*width
     if mouth:
