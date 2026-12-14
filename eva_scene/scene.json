@@ -278,5 +278,6 @@
         }
       ]
     }
-  ]
+  ],
+  "duration_policy": "natural pacing, maximum 180 seconds; never pad dialogue"
 }

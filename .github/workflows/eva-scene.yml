@@ -1,4 +1,4 @@
-name: EVA code-only cinematic scene (180 seconds)
+name: EVA code-only cinematic scene (natural pacing)
 on:
   push:
     branches: [eva-thai-tts-test]
@@ -29,7 +29,7 @@ jobs:
           python -m compileall -q eva_scene eva_video
           python -m unittest discover -s eva_video -p 'test_*.py'
           python -m unittest discover -s eva_scene -p 'test_*.py'
-      - name: Render and verify 180-second scene
+      - name: Render and verify paced scene
         run: python eva_scene/render_scene.py --output output-scene
       - name: Upload approved scene
         if: success()
@@ -37,10 +37,11 @@ jobs:
         with:
           name: eva-code-only-scene-verified
           path: |
-            output-scene/scene-180s.mp4
+            output-scene/scene-paced.mp4
             output-scene/contact-sheet.png
             output-scene/render-info.json
             output-scene/qa-report.json
+            output-scene/sfx-credits.json
           if-no-files-found: error
           retention-days: 7
       - name: Upload diagnostics even on failure

@@ -7,7 +7,7 @@ import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont, features
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_video"))
 from voice_registry import synthesize, validate_manifest
-from audio_integrity import mix_aligned
+from recorded_sfx import prepare, mix
 from verify_audio import VoiceQA
 
 W,H,FPS,SR=1280,720,24,24000
@@ -28,48 +28,20 @@ def decode(p):
     a=np.frombuffer(subprocess.check_output(["ffmpeg","-v","error","-i",str(p),"-ac","1","-ar",str(SR),"-f","f32le","-"]),dtype="<f4").copy()
     if not 6000<=len(a)<=20*SR or not np.isfinite(a).all() or np.max(np.abs(a))<.005: raise ValueError("Invalid speech "+str(p))
     return a
-def allocate(clips,weights):
-    # frame aligned, audio-first, minimum gaps and full last hold; never cut speech.
+def allocate(clips,weights,action_lines=None):
+    # No duration padding: actual speech + natural pauses + action beats.
+    action_lines=set(action_lines or [])
     frames=[math.ceil(len(a)/UNIT) for a in clips]
-    pauses=[18]*len(frames); pauses[-1]=48
-    extra=DURATION*FPS-72-sum(frames)-sum(pauses)
-    if extra<0: raise ValueError("Dialogue exceeds 180-second budget")
-    w=np.asarray(weights,dtype=float); q=extra*w/w.sum()
-    additions=np.floor(q).astype(int)
-    for i in np.argsort(-(q-additions))[:extra-int(additions.sum())]: additions[i]+=1
-    pos=72; windows=[]; ends=[]
-    for n,p,x in zip(frames,pauses,additions):
-        windows.append(pos*UNIT);pos+=n+p+int(x);ends.append(pos)
-    if pos!=DURATION*FPS: raise RuntimeError("Timeline mismatch")
+    pos=36;windows=[];ends=[]
+    for i,(n,w) in enumerate(zip(frames,weights)):
+        windows.append(pos*UNIT)
+        pause=48 if i==len(frames)-1 else (27 if i in action_lines else 12)
+        pos+=n+pause;ends.append(pos)
+    if pos>DURATION*FPS: raise ValueError("Dialogue exceeds 180-second safety budget")
     return windows,ends
-def synth_effect(name,seed):
-    rng=np.random.default_rng(seed)
-    lengths={"step":.25,"bell":2.5,"whoosh":.8,"impact":.6,"magic":2.4,"comedy":.8}
-    n=int(lengths[name]*SR); t=np.arange(n)/SR
-    noise=rng.normal(0,1,n); noise=np.convolve(noise,np.ones(9)/9,mode="same")
-    if name=="bell":
-        a=sum(np.sin(2*np.pi*f*t)*np.exp(-t*d)*g for f,d,g in [(420,1.6,.7),(643,2.4,.35),(1041,3.5,.18)])
-    elif name=="whoosh": a=noise*np.sin(np.pi*t/t[-1])**2*2
-    elif name=="impact": a=(np.sin(2*np.pi*(95*t-40*t*t))+.7*noise)*np.exp(-11*t)
-    elif name=="magic": a=sum(np.sin(2*np.pi*(f*t+100*t*t))*np.exp(-t*1.4) for f in [330,495,660])/3
-    elif name=="comedy": a=np.sin(2*np.pi*(530*t-250*t*t))*np.exp(-5*t)
-    else: a=noise*np.exp(-18*t)*3
-    a*=np.minimum(t/.012,1)*np.minimum((t[-1]-t)/.03,1)
-    return a.astype(np.float32)*.19
 def add(dst,at,a):
     m=min(len(dst)-at,len(a))
     if m>0: dst[at:at+m]+=a[:m]
-def score_and_fx(events,n):
-    bed=np.zeros(n,np.float32);fx=np.zeros(n,np.float32)
-    rng=np.random.default_rng(7)
-    # Original pentatonic plucked notes; no downloaded recordings.
-    notes=[220,261.63,293.66,329.63,392,329.63,293.66,261.63]
-    for i,at in enumerate(range(0,n,int(.83*SR))):
-        t=np.arange(int(1.6*SR))/SR;f=notes[(i+(i//16)*2)%len(notes)]
-        a=(np.sin(2*np.pi*f*t)+.28*np.sin(4*np.pi*f*t))*np.exp(-3*t)*np.minimum(t/.02,1)
-        add(bed,at,a*.045)
-    for i,e in enumerate(events): add(fx,e["sample"],synth_effect(e["asset"],i+9))
-    return bed,fx
 
 def poly(d,pts,fill,outline=None,width=1):
     d.polygon(pts,fill=fill)
@@ -195,14 +167,14 @@ def draw_frame(base,t,lines,starts,ends,events,voice):
             d.ellipse((px-2,py-2,px+2,py+2),fill="#f9e1a6")
     # restrained cinematic framing; dialogue only while relevant.
     d.rectangle((0,0,W,35),fill="#17272e");d.rectangle((0,655,W,H),fill="#17272e")
-    if f<72:
+    if f<36:
         text(d,(640,95),"ประลองครั้งแรก",46,"#f8e7b9",bold=True)
-        text(d,(640,150),"EVA • CODE ANIMATION TEST",20,"#e8d6a8")
+        text(d,(640,150),"EVA / ANIMATION TEST",20,"#e8d6a8")
     if talk:
         s=line["display_text"];size=32
         while d.textlength(s,font=font(size))>1100 and size>18:size-=1
         text(d,(640,687),NAMES[line["character"]]+"  |  "+s,size,"#f8eed8")
-    elif beat=="ending" and t>177:
+    elif beat=="ending" and f>=ends[-1]-30:
         text(d,(640,685),"จบฉากทดลอง",26,"#f8eed8")
     return im
 
@@ -227,25 +199,31 @@ def main():
                 if qa.check(a,line["spoken_text"],f"source-{line['id']}-try{attempt+1}"):passed=True;break
             if not passed:source_ok=False
             clips.append(a)
-    samples,ends=allocate(clips,[x["weight"] for x in lines]);starts=[x//UNIT for x in samples]
-    n=DURATION*SR;voice=np.zeros(n,np.float32);windows=[]
+    action_ids={c["after_line"] for c in cues}
+    samples,ends=allocate(clips,[x["weight"] for x in lines],{i for i,l in enumerate(lines) if l["id"] in action_ids});starts=[x//UNIT for x in samples]
+    total=ends[-1]/FPS; n=ends[-1]*UNIT;voice=np.zeros(n,np.float32);windows=[]
     for line,a,pos in zip(lines,clips,samples):
         add(voice,pos,a);line["start_sample"]=pos;line["end_sample"]=pos+len(a);line["end_frame"]=math.ceil((pos+len(a))/UNIT)
         windows.append((pos/SR,(pos+len(a))/SR))
     byid={l["id"]:l for l in lines}
     events=[dict(c,sample=byid[c["after_line"]]["end_sample"]+round(c["offset_seconds"]*SR)) for c in cues]
-    bed,fx=score_and_fx(events,n);mixed=mix_aligned(voice,bed+fx,SR)
-    for name,a in [("narration",voice),("music",bed),("effects",fx),("mixed",mixed)]:sf.write(diag/(name+".wav"),a,SR,subtype="PCM_16")
-    savej(diag/"timeline.json",{"duration":DURATION,"fps":FPS,"sample_rate":SR,"lines":lines,"events":events})
-    base=background();target=out/"scene-180s.mp4"
-    p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(diag/"mixed.wav"),"-c:v","libx264","-threads","4","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","160k","-movflags","+faststart","-t",str(DURATION),str(target)],stdin=subprocess.PIPE)
+    bank,ambient=prepare(diag/"source-sfx",SR)
+    bed,fx,mixed=mix(voice,events,bank,ambient,SR)
+    gaps=[windows[i+1][0]-windows[i][1] for i in range(len(windows)-1)]
+    pacing={"duration_seconds":total,"speech_window_seconds":sum(b-a for a,b in windows),"mean_interline_gap_seconds":float(np.mean(gaps)),"max_interline_gap_seconds":max(gaps),"passed":max(gaps)<=1.2}
+    if not pacing["passed"]:raise RuntimeError("Excessive interline gap")
+    print(json.dumps({"pacing":pacing},ensure_ascii=False),flush=True)
+    for name,a in [("narration",voice),("ambience",bed),("effects",fx),("mixed",mixed)]:sf.write(diag/(name+".wav"),a,SR,subtype="PCM_16")
+    savej(diag/"timeline.json",{"duration":total,"fps":FPS,"sample_rate":SR,"lines":lines,"events":events,"pacing":pacing})
+    base=background();target=out/"scene-paced.mp4"
+    p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(diag/"mixed.wav"),"-c:v","libx264","-threads","4","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","160k","-movflags","+faststart","-t",str(total),str(target)],stdin=subprocess.PIPE)
     thumbs=[]
     try:
-        for f in range(DURATION*FPS):
+        for f in range(ends[-1]):
             im=draw_frame(base,f/FPS,lines,starts,ends,events,voice)
-            if f% (30*FPS)==0:
+            if f in {round(i*(ends[-1]-1)/5) for i in range(6)}:
                 im.save(diag/f"frame-{f//FPS:03d}.png");thumbs.append(im.resize((384,216)))
-                print(f"Rendered {f//FPS}s / {DURATION}s",flush=True)
+                print(f"Rendered {f//FPS}s / {total:.2f}s",flush=True)
             p.stdin.write(im.tobytes())
         p.stdin.close()
         if p.wait()!=0:raise RuntimeError("FFmpeg failed")
@@ -256,13 +234,13 @@ def main():
     sheet.save(out/"contact-sheet.png")
     info=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(target)]))
     video=next(s for s in info["streams"] if s["codec_type"]=="video")
-    visual_ok=video["width"]==W and video["height"]==H and int(video["nb_frames"])==DURATION*FPS and len({im.tobytes() for im in thumbs})==len(thumbs)
+    visual_ok=video["width"]==W and video["height"]==H and int(video["nb_frames"])==ends[-1] and len({im.tobytes() for im in thumbs})==len(thumbs)
     qa.report["visual_checks"]={"frame_count":video["nb_frames"],"resolution":[W,H],"distinct_sample_frames":len({im.tobytes() for im in thumbs}),"passed":visual_ok,"note":"automated checks, not aesthetic approval"}
-    qa.report["source_all_passed"]=source_ok;qa.save()
+    qa.report["source_all_passed"]=source_ok;qa.report["pacing"]=pacing;qa.save()
     # preserve a diagnostic preview without marking it as an approved final.
-    run("ffmpeg","-y","-v","error","-ss","75","-i",target,"-t","12","-vf","scale=640:-2","-c:v","libx264","-preset","fast","-c:a","aac",diag/"diagnostic-preview.mp4")
-    qa.verify_video(target,info,DURATION,windows,[x["spoken_text"] for x in lines],voice)
+    run("ffmpeg","-y","-v","error","-ss",str(max(0,total/2-6)),"-i",target,"-t","12","-vf","scale=640:-2","-c:v","libx264","-preset","fast","-c:a","aac",diag/"diagnostic-preview.mp4")
+    qa.verify_video(target,info,total,windows,[x["spoken_text"] for x in lines],voice)
     if not source_ok or not visual_ok:
         target.unlink(missing_ok=True);qa.fail("Source ASR or visual checks failed");raise RuntimeError("Not approved")
-    savej(out/"render-info.json",{"duration":DURATION,"fps":FPS,"resolution":[W,H],"voices":doc["characters"],"dialogue_count":len(lines),"sfx_cues":len(events),"graphics":"procedural Pillow drawing; no image generation","music_and_sfx":"procedural original synthesis","qa":"passed","commercial_voice_rights":"not certified"})
+    savej(out/"render-info.json",{"duration":total,"fps":FPS,"resolution":[W,H],"voices":doc["characters"],"dialogue_count":len(lines),"sfx_cues":len(events),"graphics":"procedural Pillow drawing; no image generation","music_and_sfx":"CC0 recorded SFX and ambience; no repetitive synthesized score","pacing":pacing,"audio_channels":2,"qa":"passed","commercial_voice_rights":"not certified"})
 if __name__=="__main__":main()
