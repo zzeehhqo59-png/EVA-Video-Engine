@@ -2,7 +2,7 @@ name: EVA quick visual preview
 on:
   push:
     branches: [eva-thai-tts-test]
-    paths: ['eva_scene/**','eva_core/**','.github/workflows/eva-preview.yml']
+    paths: ['eva_scene/**','eva_core/**','eva_motion/**','.github/workflows/eva-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,12 +43,19 @@ jobs:
           python -m unittest discover -s eva_scene -p "test_environment.py" -v
           python -m unittest discover -s eva_scene -p "test_lighting.py" -v
           python -m unittest discover -s eva_scene -p "test_production.py" -v
+      - name: Verify integrated Rig V2.1 and art
+        run: |
+          python -m unittest discover -s eva_motion -p "test_*.py" -v
+          python -m unittest discover -s eva_scene -p "test_motion_integration.py" -v
       - name: Render lighting, VFX and existing previews (no speech models)
         timeout-minutes: 2
         run: python -u eva_scene/render_scene.py --preview-only --output preview-output
       - name: Encode and resume real segmented preview (synthetic test audio, not final)
         timeout-minutes: 3
         run: python -u eva_scene/production_smoke.py --output preview-output/production-smoke
+      - name: Render actual scene acceptance excerpts at native 24 FPS
+        timeout-minutes: 3
+        run: python -u eva_scene/repair_preview.py --output preview-output/acceptance
       - uses: actions/upload-artifact@v4
         with:
           name: eva-visual-preview-not-final

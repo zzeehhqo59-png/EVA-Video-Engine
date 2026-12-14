@@ -3,7 +3,7 @@ No voice models or external images. Palm anchors are shared by limbs and props.
 """
 import math, sys
 from pathlib import Path
-from dataclasses import dataclass
+from dataclasses import dataclass,replace
 from PIL import ImageDraw
 from arm_rig import CANVAS,arm_joints,reach_joints
 from walk_rig import REST
@@ -46,18 +46,32 @@ class View:
     gaze:int=0
     eyelid:float=1.
     mouth_level:int=0
+    motion:object=None
+    armed:bool=False
     def origin(self):return (round(self.x-CANVAS[0]/2),round(self.y-self.altitude-324))
     def world(self,p):
+        if self.motion is not None:
+            x,y=self.motion.xy(self.motion.pose.joints["pelvis"],self.y-self.altitude)
+            return (x+(p[0]-260)*self.face*.72,y+p[1]-268)
         ox,oy=self.origin()
         return (ox+(CANVAS[0]-1-p[0] if self.face<0 else p[0]),oy+p[1]+self.gait[4])
     def local(self,p):
+        if self.motion is not None:
+            x,y=self.motion.xy(self.motion.pose.joints["pelvis"],self.y-self.altitude)
+            return (260+(p[0]-x)/(self.face*.72),268+p[1]-y)
         ox,oy=self.origin();x=p[0]-ox
         return (CANVAS[0]-1-x if self.face<0 else x,p[1]-oy-self.gait[4])
     def vector(self,v):return (v[0]*self.face,v[1])
     def hand(self,slot):
+        if self.motion is not None:
+            from motion_adapter import arm
+            return arm(self,slot)[-1]
         *_,p,a=arm_joints(side_of(slot),self.pose,self.tick,self.speaking)
         return self.world(p)
     def resolve_hand(self,slot,p):
+        if self.motion is not None:
+            from motion_adapter import arm
+            return arm(self,slot,p)[-1]
         *_,hand,_=reach_joints(side_of(slot),self.local(p))
         return self.world(hand)
 
@@ -65,6 +79,9 @@ def sheath_axis(view):return view.vector((.28,math.sqrt(1-.28**2)))
 def sheath_mouth(view,slot):return view.world(SLOTS[slot])
 def sheath_grip(view,slot):return plus(sheath_mouth(view,slot),sheath_axis(view),-11)
 def hand_axis(view,slot):
+    if view.motion is not None:
+        from motion_adapter import sword_axis
+        return sword_axis(view,slot)
     *_,a=arm_joints(side_of(slot),view.pose,view.tick,view.speaking)
     return view.vector((math.sin(a),-math.cos(a)))
 
@@ -108,7 +125,7 @@ class Layout:
         drawing=t["action"]=="draw";hand=dst if drawing else src;container=src if drawing else dst
         c=self.props[container["ref"]];l=c["location"];v=self.views[hand["ref"]]
         sv=self.views[l["ref"]];axis=sheath_axis(sv)
-        stored=sheath_grip(sv,l["slot"]);clear=plus(stored,axis,-78)
+        stored=sheath_grip(sv,l["slot"]);clear=plus(stored,axis,-94)
         ready=v.hand(hand["slot"]);ready_axis=hand_axis(v,hand["slot"])
         u=t["progress"] if drawing else 1-t["progress"]
         if u<.22:
@@ -163,15 +180,16 @@ def sword(d,p,axis):
     n=(-axis[1],axis[0])
     def q(u,v=0):return plus(plus(p,axis,u),n,v)
     d.line((q(-14),q(12)),fill=INK,width=10);d.line((q(-13),q(9)),fill="#87554a",width=6)
-    d.polygon([q(12,-6),q(69,-5),q(78),q(69,5),q(12,6)],fill="#e9f3f6",outline=INK,width=2)
-    d.line((q(13),q(74)),fill="#99bbc9",width=2)
+    d.polygon([q(12,-9),q(83,-6),q(94),q(83,6),q(12,9)],fill="#e9f3f6",outline=INK,width=2)
+    d.polygon([q(13),q(94),q(83,6),q(13,8)],fill="#9abfcf")
+    d.line((q(14),q(88)),fill="#ffffff",width=2)
     d.line((q(9,-13),q(9,13)),fill=INK,width=8);d.line((q(9,-13),q(9,13)),fill=GOLD,width=4)
     x,y=q(-14);d.ellipse((x-4,y-4,x+4,y+4),fill=GOLD,outline=INK)
 
 def container(d,item,view):
     kind=item["kind"];x,y=item["p"];loc=item["location"]
     if kind=="sheath":
-        axis=sheath_axis(view);end=plus((x,y),axis,72)
+        axis=sheath_axis(view);end=plus((x,y),axis,88)
         d.line(((x,y),end),fill=INK,width=19);d.line(((x,y),end),fill="#414c5b",width=14)
         d.line(((x,y),plus((x,y),axis,9)),fill=GOLD,width=16)
         d.line((plus(end,axis,-7),end),fill=GOLD,width=14)
@@ -196,13 +214,17 @@ def small_prop(d,item):
     elif item["kind"]=="sword":sword(d,(x,y),item["axis"])
 
 def draw_cast(im,snapshot,views,sprite,shadows=True):
-    views=[View(**{**v.__dict__,"altitude":snapshot["actors"][v.actor]["altitude"]}) for v in views]
+    views=[replace(v,altitude=snapshot["actors"][v.actor]["altitude"]) for v in views]
     layout=Layout(snapshot,views);d=ImageDraw.Draw(im)
     if shadows:
         for v in views:
             # Ground shadow remains on the courtyard, even while airborne.
             r=max(24,58-v.altitude*.22);d.ellipse((v.x-r,v.y-8,v.x+r,v.y+15),fill="#63716d")
     for v in views:
+        if v.motion is not None:
+            from motion_adapter import paint
+            paint(im,v,layout.targets)
+            continue
         targets=[]
         for slot in ("left_hand","right_hand"):
             p=layout.targets.get((v.actor,slot))

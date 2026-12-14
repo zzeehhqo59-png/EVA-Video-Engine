@@ -33,6 +33,7 @@ class Pulse:
     strength:float
     seed:int
     shake:float=0.
+    blade:tuple|None=None
     @property
     def color(self):return COLORS[self.kind]
     @property
@@ -136,6 +137,24 @@ def draw_effects(im,pulses,front=False):
             for k in range(3):
                 z=45+(u*120+k*29)%110
                 d.ellipse((x-z,y-z*.78,x+z,y+z*.78),outline=rgba(c,e*.62),width=2)
+        elif p.kind in ("wind","slash") and p.blade:
+            # Short translucent crescent tied to the actual rendered blade.
+            # Do not draw a generic actor-centered ring across the face.
+            a,b=p.blade;dx,dy=b[0]-a[0],b[1]-a[1];n=max(1,math.hypot(dx,dy))
+            ux,uy=dx/n,dy/n;nx,ny=-uy,ux
+            span=12+32*math.sin(math.pi*u);outer=[];inner=[]
+            for k in range(17):
+                q=k/16;bulge=math.sin(math.pi*q)
+                px=a[0]+dx*q;py=a[1]+dy*q
+                outer.append((px+nx*span*bulge,py+ny*span*bulge))
+                inner.append((px+nx*span*.22*bulge,py+ny*span*.22*bulge))
+            d.polygon(outer+inner[::-1],fill=rgba(c,e*.46))
+            d.line(outer,fill=rgba((238,255,250),e*.88),width=2)
+            # A small localized glint at the blade tip; no screen-wide bloom.
+            tx,ty=b;r0=3+4*e
+            d.line((tx-r0,ty,tx+r0,ty),fill=rgba((250,255,247),e),width=2)
+            d.line((tx,ty-r0,tx,ty+r0),fill=rgba((250,255,247),e),width=2)
+            continue
         elif p.kind in ("wind","slash","water"):
             for k in range(4):
                 z=30+u*110+k*17;yy=y+(k-1.5)*14

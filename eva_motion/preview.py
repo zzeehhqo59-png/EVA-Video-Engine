@@ -5,7 +5,10 @@ import argparse,json,math,subprocess,sys
 from functools import lru_cache
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont
-from rig import evaluate,project,yaw,add,sub,mul,unit,END,FPS,rad
+if __package__:
+    from .rig import evaluate,project,yaw,add,sub,mul,unit,END,FPS,rad
+else:
+    from rig import evaluate,project,yaw,add,sub,mul,unit,END,FPS,rad
 
 W,H=960,540
 INK="#303744";BG="#e7e2d8";FLOOR=452
@@ -16,19 +19,52 @@ from acting import draw_face,EMOTIONS
 from environment import LOCATIONS,render_location
 from camera import Camera
 
-@lru_cache(maxsize=24)
-def art_layer(role,part,gaze=0):
-    # Use the same production artwork functions and source coordinates.
+@lru_cache(maxsize=256)
+def art_layer(role,part,gaze=0,expression=None,eyelid=1.,mouth=0,angle=0):
+    """Original art layers, with restrained hand-drawn-looking embellishments.
+    Front neutral source layer remains available for style comparison.
+    """
     p=profile(role);im=Image.new("RGBA",(250,300));d=ImageDraw.Draw(im)
     if part=="head":
         head(d,p)
-        draw_face(d,role,EMOTIONS["neutral"],gaze,1.,0,INK,iris=p.iris,skin=p.skin)
-        accessories(d,p)
-    elif part=="robe":clothes(d,p)
-    elif part=="back_hair":back_hair(d,p)
+        # Hair sheen follows the existing fringe silhouette; no new hairstyle.
+        if p.hair_style in ("topknot","long"):
+            d.line([(64,65),(82,47),(108,42),(132,44)],fill=lighten(p.hair,.15),width=5,joint="curve")
+            d.line([(69,67),(86,53),(103,49)],fill=lighten(p.hair,.30),width=2,joint="curve")
+            d.line([(145,45),(163,49),(177,58)],fill=lighten(p.hair,.12),width=3,joint="curve")
+            if p.hair_style=="topknot":
+                d.arc((111,13,141,43),185,285,fill=lighten(p.hair,.22),width=3)
+        # Keep the original facial features and expressions. Subtle directional
+        # shift/compression of the expression layer, not a horizontally flipped face.
+        face=Image.new("RGBA",im.size)
+        draw_face(ImageDraw.Draw(face),role,expression or EMOTIONS["neutral"],gaze,eyelid,mouth,INK,iris=p.iris,skin=p.skin)
+        if angle:
+            v=math.sin(rad(angle));sx=1-.19*abs(v);offset=11*v
+            face=face.transform(face.size,Image.Transform.AFFINE,(1/sx,0,125-(125+offset)/sx,0,1,0),resample=Image.Resampling.BICUBIC)
+        im.alpha_composite(face)
+        accessories(ImageDraw.Draw(im),p)
+    elif part=="robe":
+        clothes(d,p)
+        if p.costume=="robe":
+            # Tonal fold panel + seam trim, contained inside original silhouette.
+            w=44 if p.build=="slim" else 50
+            d.polygon([(95,183),(109,201),(96,231),(125-w+6,233)],fill=dark(p.primary,.86))
+            d.line([(103,169),(128,190),(151,169)],fill=lighten(p.secondary,.22),width=3,joint="curve")
+            d.line([(92,220),(125-w+6,233),(111,238)],fill=lighten(p.primary,.22),width=2,joint="curve")
+            d.line([(156,220),(125+w-6,233),(139,238)],fill=dark(p.primary,.72),width=2,joint="curve")
+            d.line((94,207,156,207),fill=lighten(p.accent,.35),width=2)
+            d.rounded_rectangle((118,205,132,217),radius=3,fill=p.accent,outline=INK,width=2)
+            d.line((122,208,128,208),fill=lighten(p.accent,.42),width=2)
+    elif part=="back_hair":
+        back_hair(d,p)
+        if p.hair_style=="long":
+            d.line([(57,127),(57,181),(69,204)],fill=lighten(p.hair,.15),width=3,joint="curve")
+            d.line([(189,132),(192,183),(180,207)],fill=lighten(p.hair,.13),width=3,joint="curve")
     else:raise ValueError("Unknown part")
     return im
 
+def lighten(c,f):
+    return tuple(round(int(c[i:i+2],16)+(255-int(c[i:i+2],16))*f) for i in (1,3,5))
 def paint_part(im,art,source_anchor,target,scale,width_ratio=1.,shear=0.):
     # Retain the original line work and silhouette; only transform the layer.
     bbox=art.getbbox()
@@ -41,7 +77,8 @@ def paint_part(im,art,source_anchor,target,scale,width_ratio=1.,shear=0.):
     t=math.floor(min(y for x,y in corners))-2;b=math.ceil(max(y for x,y in corners))+2
     # Inverse affine map into original 250x300 source coordinates.
     layer=art.transform((r-l,b-t),Image.Transform.AFFINE,(1/sx,shear/(sx*sy),ax+(l-tx)/sx+(t-ty)*shear/(sx*sy),0,1/sy,ay+(t-ty)/sy),resample=Image.Resampling.BICUBIC)
-    im.paste(layer,(l,t),layer)
+    if im.mode=='RGBA':im.alpha_composite(layer,(l,t))
+    else:im.paste(layer,(l,t),layer)
 
 def dark(c,f=.78):
     return tuple(round(int(c[i:i+2],16)*f) for i in (1,3,5))
@@ -62,7 +99,7 @@ def contour(d,pts,radii,fill,scale):
     polygon(d,left+right[::-1],fill,max(1,round(scale*1.3)))
 def oval(d,p,rx,ry,fill,scale,outline=INK):
     x,y=p;d.ellipse((x-rx*scale,y-ry*scale,x+rx*scale,y+ry*scale),fill=fill,outline=outline,width=max(1,round(scale*1.4)))
-def draw_character(im,pose,angle,role,origin,scale=1.,overlay=False):
+def draw_character(im,pose,angle,role,origin,scale=1.,overlay=False,*,arms=None,expression=None,gaze=None,eyelid=1.,mouth=0):
     p=profile(role);j=pose.joints;d=ImageDraw.Draw(im)
     def proj(v):
         x,y,z=project(v,angle);return (origin[0]+x*scale,origin[1]+y*scale,z)
@@ -82,7 +119,7 @@ def draw_character(im,pose,angle,role,origin,scale=1.,overlay=False):
         d.line([xy(f.heel),xy(f.ball),xy(f.toe)],fill="#74858a",width=max(1,round(2*scale)))
     def arm(s):
         col=p.primary if s==near else dark(p.primary)
-        shoulder,elbow,wrist,palm=[J(k+"_"+s) for k in ("shoulder","elbow","wrist","palm")]
+        shoulder,elbow,wrist,palm=arms[s] if arms and s in arms else [J(k+"_"+s) for k in ("shoulder","elbow","wrist","palm")]
         # A single connected wide sleeve; cuff is perpendicular to the forearm.
         contour(d,[shoulder,elbow,wrist],[12,13,10],col,scale)
         dx,dy=wrist[0]-elbow[0],wrist[1]-elbow[1];n=max(.001,math.hypot(dx,dy))
@@ -90,19 +127,20 @@ def draw_character(im,pose,angle,role,origin,scale=1.,overlay=False):
         cuff=[(wrist[0]+nx*i*10*scale-ux*k*scale,wrist[1]+ny*i*10*scale-uy*k*scale) for i,k in ((-1,0),(1,0),(1,6),(-1,6))]
         polygon(d,cuff,p.accent,max(1,round(2*scale)))
         oval(d,palm,8,8,p.skin,scale)
+        d.line([(palm[0]-2*scale,palm[1]+3*scale),(palm[0]+3*scale,palm[1]+4*scale)],fill=dark(p.skin,.83),width=max(1,round(scale)))
     # Original long hair behind the body. The same head and clothes pixels
     # are used, with only modest perspective compression for the walk view.
     hx,hy=J("head");px,py=J("pelvis");cx,cy=J("chest")
     view=abs(math.sin(rad(angle)))
     width=1.-.09*view
-    gaze=round(3*math.sin(rad(angle)))
+    gaze=round(3*math.sin(rad(angle))) if gaze is None else gaze
     paint_part(im,art_layer(role,"back_hair"),(125,120),(hx,hy),scale,width)
     leg(far);leg(near);arm(far)
     # Original belt anchor and torso, small shear follows chest vs pelvis.
     shear=max(-.12*scale,min(.12*scale,(cx-px)/52))
     paint_part(im,art_layer(role,"robe"),(125,213),(px,py-11*scale),scale,1.-.13*view,shear)
     arm(near)
-    paint_part(im,art_layer(role,"head",gaze),(125,120),(hx,hy),scale,width)
+    paint_part(im,art_layer(role,"head",gaze,expression,eyelid,mouth,round(angle/5)*5),(125,120),(hx,hy),scale,width)
     d=ImageDraw.Draw(im)
     if overlay:
         pairs=[("pelvis","lumbar"),("lumbar","chest"),("chest","neck"),("neck","head")]

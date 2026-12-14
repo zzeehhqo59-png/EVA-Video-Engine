@@ -38,11 +38,12 @@ def curve(keys,t):
     for (a,x),(b,y) in zip(keys,keys[1:]):
         if t<=b:return x+(y-x)*smooth((t-a)/(b-a))
     return keys[-1][1]
-def root_path(f):
+def root_path(f,step=STEP,count=6):
     # Cubic Hermite with a constant interior cadence and eased entrance/exit.
-    keys=[(0,0.,0.),(8,0.,0.),(18,STEP*.5,STEP/12),
-          *[(t,STEP*(i+.5),STEP/12) for i,t in enumerate(LANDS[1:6],1)],
-          (90,DISTANCE,0.),(END,DISTANCE,0.)]
+    distance=step*count;last=18+12*count;end=last+18
+    keys=[(0,0.,0.),(8,0.,0.),(18,step*.5,step/12),
+          *[(18+12*i,step*(i+.5),step/12) for i in range(1,count)],
+          (last,distance,0.),(end,distance,0.)]
     for (a,x,m),(b,y,n) in zip(keys,keys[1:]):
         if f<=b:
             u=clamp((f-a)/(b-a));v=b-a
@@ -67,11 +68,11 @@ def sole(x,z,angle,pivot=0.,height=0.,contact="swing"):
     anchor=heel if contact=="heel" else ball if contact=="toe" else (x,height,z) if contact=="flat" else None
     return Foot(pt(ANKLE,0),heel,ball,toe,contact,anchor)
 
-def steps_for(side):
-    return [(t-10,t,STEP*(i+1) if i<6 else DISTANCE) for i,t in enumerate(LANDS) if (i%2==0)==(side==-1)]
-def foot_at(f,side):
+def steps_for(side,step=STEP,count=6):
+    return [(t-10,t,step*min(i+1,count)) for i,t in enumerate(range(18,19+12*count,12)) if (i%2==0)==(side==-1)]
+def foot_at(f,side,step=STEP,count=6):
     x=side*12.;pos=0.;land=-100.
-    for lift,down,dest in steps_for(side):
+    for lift,down,dest in steps_for(side,step,count):
         if f<lift:
             age=f-land
             if 0<=age<3:
@@ -118,17 +119,19 @@ class Pose:
     chest_yaw:float
     phase:str
 
-def evaluate(frame):
-    f=clamp(frame,0,END);z=root_path(f)
+def evaluate(frame,step=STEP,count=6):
+    if not 0<step<=20 or not 1<=count<=120:raise ValueError('Invalid chibi walk plan')
+    end=36+12*count
+    f=clamp(frame,0,end);z=root_path(f,step,count)
     # Neutral first/last stance; authored contact/down/passing/up channels.
-    active=smooth((f-5)/10)*(1-smooth((f-78)/18))
+    active=smooth((f-5)/10)*(1-smooth((f-(6+12*count))/18))
     phase=((f-18)%24)/24
     half=(phase*2)%1
     body=curve([(0,0),(.25,-2.2),(.5,0),(.75,1.2),(1,0)],half)
     twist=curve([(0,1),(.25,0),(.5,-1),(.75,0),(1,1)],phase)
     hipyaw=rad(6*twist*active);chestyaw=rad(-9*twist*active)
     shift=active*curve([(0,-2),(.25,-3),(.5,2),(.75,3),(1,-2)],phase)
-    feet={s:foot_at(f,s) for s in (-1,1)}
+    feet={s:foot_at(f,s,step,count) for s in (-1,1)}
     py=REST_PELVIS+active*(-2.2+body)
     # Keep both legs within range by adjusting pelvis, never planted feet.
     for s in (-1,1):

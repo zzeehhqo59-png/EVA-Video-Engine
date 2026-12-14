@@ -1,6 +1,7 @@
 """Original code-only animated 180-second proof of concept, no image assets."""
 import argparse, json, math, subprocess, sys, tempfile, bisect, time, os
 from pathlib import Path
+from dataclasses import replace
 from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, features
@@ -17,6 +18,8 @@ from environment import LOCATIONS,EnvironmentTimeline,paint_back,paint_weather,p
 from lighting import KINDS,Effects,Pulse,ground_shadow,shade_cast,draw_effects,camera_reaction
 from production import plan_segments,render_segmented,make_key
 from character_builder import PROFILES,profile,draw_base,accessories
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from motion_adapter import move as move_v2,stand as stand_v2
 
 W,H,FPS,SR=1280,720,24,24000
 DURATION=180
@@ -136,41 +139,51 @@ def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None
         d.ellipse((x,y,x+5,y+2),fill="#e1c58d")
     phase=(f-start)/max(1,end-start)
     hx,gx=440.,830.;hy=gy=527;hp=gp="idle";hf,gf=1,-1
-    hg=gg=REST;ht=gt=0;hw=gw=False
-    # The position is relative to the action beat, not the current dialogue.
+    # Same scene blocking, now evaluated by V2.1 rather than sprite translation.
     first=i
     while first>0 and lines[first-1]["beat"]==beat:first-=1
     elapsed=max(0.,(f-starts[first])/FPS)
+    hm=stand_v2(hx,hf);gm=stand_v2(gx,gf)
+    hw=gw=False
     if beat=="arrival":
-        hx,hg,ht,hw=travel(260,440,elapsed,3.6,1)
+        hm=move_v2(260,440,elapsed,4.8,hf);hw=0<elapsed<4.8
     elif beat=="challenge":gp="ready"
     elif beat=="duel":
-        gx,gg,gt,gw=travel(830,650,elapsed,3.,-1)
-        gp="ready" if gw else "attack"
-        hx,hg,ht,hw=travel(440,368,elapsed-.65,1.8,1)
+        gm=move_v2(830,650,elapsed,4.6,gf);gw=0<elapsed<4.6
+        gp="ready"
+        hm=move_v2(440,368,elapsed-.65,2.4,hf);hw=.65<elapsed<3.05
     elif beat=="surprise":
-        gx=650
-        hx,hg,ht,hw=travel(368,440,elapsed,1.8,1)
+        gm=stand_v2(650,gf)
+        hm=move_v2(368,440,elapsed,2.4,hf);hw=0<elapsed<2.4
         gp="ready"
     elif beat=="magic":
-        gx,gg,gt,gw=travel(650,830,elapsed,3.6,-1)
-    elif beat=="ending":
-        if i>=len(lines)-2:
-            hf=-1
-            hx,hg,ht,hw=travel(440,260,(f-starts[-2])/FPS,3.6,-1)
+        gm=move_v2(650,830,elapsed,4.8,gf);gw=0<elapsed<4.8
+    elif beat=="ending" and i>=len(lines)-2:
+        hf=-1;age=(f-starts[-2])/FPS
+        hm=move_v2(440,260,age,3.6,hf);hw=0<age<3.6
+    hx,gx=hm.x,gm.x
+    # Single art-directed action synchronized to the existing slash cue,
+    # not a repeating attack animation whenever the character stops moving.
+    strike=None
+    if effects is not None:
+        for event in effects.events:
+            if event.actor=="girl" and event.kind in ("wind","slash") and event.start<=f<event.end:
+                strike=(f-event.start)/max(1,event.end-event.start-1)
+                gp="attack"
+                break
     if story is None:story=duel_story(starts,lines)
     snapshot=story.snapshot(f)
     views=[]
-    for x,y,role,face,p,gait,gait_tick,walking in [(hx,hy,"hero",hf,hp,hg,ht,hw),(gx,gy,"girl",gf,gp,gg,gt,gw)]:
+    for x,y,role,face,p,motion,walking in [(hx,hy,"hero",hf,hp,hm,hw),(gx,gy,"girl",gf,gp,gm,gw)]:
         perf=performance(acting_cues or {},role,lines,starts,ends,i,f,voice,SR,FPS)
         pose=p if p!="idle" else ("walk" if walking else "idle")
-        tick=gait_tick if walking else int(t*(24 if p=="attack" else 10))%24
+        tick=round(strike*24) if p=="attack" and strike is not None else 0
         occupied=any(item["location"]["kind"]=="actor" and item["location"]["ref"]==role and item["location"]["slot"] in ("left_hand","right_hand") for item in snapshot["props"].values())
         interacting=snapshot["transition"] and snapshot["transition"]["actor"]==role
         if pose=="idle" and not occupied and not interacting and perf.gesture!="none":
             pose="gesture:"+perf.gesture;tick=perf.tick
-        views.append(View(role,role,x,y,face,pose,tick,bool(perf.mouth),False,talk and line["character"]==role,gait,
-                          expression=perf.expression,gaze=perf.gaze,eyelid=perf.eyelid,mouth_level=perf.mouth))
+        views.append(View(role,role,x,y,face,pose,tick,bool(perf.mouth),False,talk and line["character"]==role,REST,
+                          expression=perf.expression,gaze=perf.gaze,eyelid=perf.eyelid,mouth_level=perf.mouth,motion=motion,armed=bool(occupied or (interacting and role=="girl"))))
     anchors={v.actor:(v.x,v.y,snapshot["actors"][v.actor]["altitude"]) for v in views}
     cam=director.camera(f,anchors) if director is not None else Camera(W/2,H/2,1.)
     env=environments.at(beat) if environments is not None else None
@@ -183,7 +196,11 @@ def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None
         draw_effects(im,pulses)
         for x,y,alt in anchors.values():ground_shadow(im,x,y,alt,env,pulses)
         cast=Image.new("RGBA",(W,H))
-        draw_cast(cast,snapshot,views,sprite,shadows=False)
+        layout=draw_cast(cast,snapshot,views,sprite,shadows=False)
+        blade=layout.items.get("sword")
+        if blade and blade["location"]["kind"]=="actor":
+            bx,by=blade["p"];ax,ay=blade["axis"]
+            pulses=[replace(p,x=bx,y=by,blade=((bx+ax*12,by+ay*12),(bx+ax*94,by+ay*94))) if p.kind in ("slash","wind") else p for p in pulses]
         cast=shade_cast(cast,env,pulses)
         im.paste(cast,(0,0),cast)
         draw_effects(im,pulses,front=True)
@@ -527,7 +544,7 @@ def main():
     cuts=[starts[i] for i in range(1,len(lines)) if lines[i]["beat"]!=lines[i-1]["beat"]]+[story_frames]
     segments=plan_segments(total_frames,cuts,max_frames=20*FPS)
     root=Path(__file__).resolve().parents[1]
-    sources=sorted(p for folder in ("eva_scene","eva_core","eva_video") for p in (root/folder).iterdir() if p.is_file() and p.suffix in (".py",".json",".txt"))
+    sources=sorted(p for folder in ("eva_scene","eva_core","eva_video","eva_motion") for p in (root/folder).iterdir() if p.is_file() and p.suffix in (".py",".json",".txt"))
     font_paths=[FONT,BOLD,"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf","/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
     key=make_key({"fps":FPS,"width":W,"height":H,"frames":total_frames,"cuts":cuts,
                   "timeline":lines,"events":events,"pillow":Image.__version__,"numpy":np.__version__,
