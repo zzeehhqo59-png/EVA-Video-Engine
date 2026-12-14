@@ -23,18 +23,7 @@ def main():
     s=s.replace(b,'        text(d,(640,453),"Full source URLs and licenses: assets/sfx/ATTRIBUTION.md",20,"#b8c7c9")')
     s=s.replace("if external audio assets are unavailable","if checked-in audio assets are missing or invalid")
     p.write_text(s,encoding="utf8")
-    w=ROOT/".github/workflows/eva-scene.yml";s=w.read_text()
-    a=s.index("      - uses: actions/cache/restore@v4\n        id: sfx-cache")
-    b=s.index("      - name: Install Python rendering stack",a)
-    s=s[:a]+'''      - name: Validate checked-in SFX before model installation
-        timeout-minutes: 4
-        run: |
-          python -m pip install --disable-pip-version-check --timeout 25 --retries 1 numpy scipy
-          mkdir -p output-scene/diagnostics
-          PYTHONPATH=eva_scene python -c 'from recorded_sfx import prepare; prepare("output-scene/diagnostics/source-sfx",24000)'
-'''+s[b:]
-    s=s.replace("'eva_scene/recorded_sfx.py',","'eva_scene/recorded_sfx.py', 'assets/sfx/**',")
-    w.write_text(s,encoding="utf8")
+    # Workflow edits are made separately by the maintainer, not the restricted job token.
     # Network calls denied for loader verification; validates each checked-in asset.
     import urllib.request
     def forbidden(*a,**k):raise AssertionError("Unexpected network request in runtime SFX")

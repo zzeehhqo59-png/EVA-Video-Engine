@@ -2,7 +2,7 @@
 Normal builds never run this script. No credentials are read by Python.
 Only exact, allowlisted ZIP basenames; never extract arbitrary ZIP paths.
 """
-import hashlib,io,json,re,subprocess,sys,tempfile,urllib.request,zipfile,html
+import hashlib,io,json,re,subprocess,sys,tempfile,urllib.request,zipfile,html,os
 from pathlib import Path
 from urllib.parse import urljoin,urlparse,unquote
 ROOT=Path(__file__).resolve().parents[1]
@@ -13,9 +13,9 @@ PACKS=[
  ("reemax","Tuomo Untinen (Reemax) — Heroes of Hawks Haven","CC-BY-3.0","https://opengameart.org/content/rpg-sound-package",
   "https://opengameart.org/sites/default/files/soundpack.zip",["soundpack.zip"]),
  ("starninjas-blade","StarNinjas","CC0-1.0","https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
-  "https://opengameart.org/sites/default/files/sword_-_starninjas.zip",["sword_-_starninjas.zip"]),
+  "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip",["sword_-_starninjas_1.zip","sword_-_starninjas.zip"]),
  ("starninjas-clash","StarNinjas","CC0-1.0","https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
-  "https://opengameart.org/sites/default/files/sword_clash_-_starninjas.zip",["sword_clash_-_starninjas.zip"]),
+  "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",["sword_clash_-_starninjas_0.zip","sword_clash_-_starninjas.zip"]),
  ("artisticdude","artisticdude","CC0-1.0","https://opengameart.org/content/swishes-sound-pack",
   "https://opengameart.org/sites/default/files/swishes.zip",["swishes.zip"]),
  ("rubberduck","rubberduck","CC0-1.0","https://opengameart.org/content/100-cc0-sfx",
@@ -33,24 +33,57 @@ def get(url,limit=32*1024*1024):
     if len(raw)>limit:raise ValueError("Download too large")
     return raw
 def get_zip(page,url,names):
+    # The public page title can omit Drupal's uploaded-file suffix.
+    # Prefer the documented current files, then explicitly allowed basenames.
     candidates=[url];errors=[]
-    for i in range(2):
+    allowed={n.lower() for n in names}
+    cache=Path(os.getenv("EVA_SFX_IMPORT_CACHE",str(Path.home()/".cache/eva-sfx-import")))
+    cache.mkdir(parents=True,exist_ok=True)
+    if urlparse(url).hostname=="opengameart.org":
+        candidates.extend(urljoin(url,n) for n in names if urljoin(url,n) not in candidates)
+    def try_archive(candidate):
+        path=cache/(hashlib.sha256(candidate.encode()).hexdigest()+".zip")
+        if path.exists():
+            raw=path.read_bytes()
+            if zipfile.is_zipfile(io.BytesIO(raw)):
+                with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                    if z.testzip() is None:
+                        print("Reusing verified archive",candidate,len(raw),flush=True)
+                        return raw,candidate
+            path.unlink()
+        raw=get(candidate)
+        if not zipfile.is_zipfile(io.BytesIO(raw)):raise ValueError("Not a zip")
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            if sum(m.file_size for m in z.infolist())>100*1024*1024:raise ValueError("Archive expanded size exceeds limit")
+            if z.testzip() is not None:raise ValueError("ZIP CRC mismatch")
+        path.write_bytes(raw)
+        print("Verified archive",candidate,len(raw),flush=True)
+        return raw,candidate
+    attempted=set()
+    def attempt():
         for candidate in candidates:
-            try:
-                raw=get(candidate)
-                if not zipfile.is_zipfile(io.BytesIO(raw)):raise ValueError("Not a zip")
-                print("Verified archive",candidate,len(raw),flush=True)
-                return raw,candidate
-            except Exception as e:errors.append(str(e))
-        if i==0:
-            try:
-                markup=get(page,2*1024*1024).decode("utf8","replace")
-                candidates=[]
-                for link in re.findall(r"""(?:href|data-url|data-download)\s*=\s*["']([^"']+)["']""",markup,re.I):
-                    full=urljoin(page,html.unescape(link))
-                    if Path(unquote(urlparse(full).path)).name.lower() in {n.lower() for n in names} and full not in candidates:candidates.append(full)
-                if not candidates:candidates=[url]
-            except Exception as e:errors.append(str(e));candidates=[url]
+            if candidate in attempted:continue
+            attempted.add(candidate)
+            try:return try_archive(candidate)
+            except Exception as e:
+                errors.append(f"{candidate}: {e}")
+                print("Archive candidate failed:",errors[-1],flush=True)
+        return None
+    result=attempt()
+    if result:return result
+    pages=[page]
+    if "20-sword-sound-effects-attacks-and-clashes" in page:
+        pages.append("https://opengameart.org/node/122900")
+    for source in pages:
+        try:
+            markup=get(source,2*1024*1024).decode("utf8","replace")
+            for link in re.findall(r"""(?:href|data-url|data-download)\s*=\s*["']([^"']+)["']""",markup,re.I):
+                full=urljoin(source,html.unescape(link))
+                if Path(unquote(urlparse(full).path)).name.lower() in allowed and full not in candidates:
+                    candidates.append(full)
+        except Exception as e:errors.append(f"{source}: {e}")
+        result=attempt()
+        if result:return result
     raise RuntimeError("Could not import "+page+": "+"; ".join(errors))
 def roles(pack,name):
     stem=Path(name).stem.lower()

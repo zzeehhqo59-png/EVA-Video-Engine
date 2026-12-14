@@ -41,10 +41,21 @@ jobs:
             sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 install -y --no-install-recommends ffmpeg
           fi
           python -m pip install --disable-pip-version-check --timeout 25 --retries 1 numpy scipy
+      - uses: actions/cache/restore@v4
+        if: steps.check.outputs.needed == 'true'
+        with:
+          path: ~/.cache/eva-sfx-import
+          key: eva-sfx-source-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: eva-sfx-source-v1-
       - name: Import reviewed sources once
         if: steps.check.outputs.needed == 'true'
         timeout-minutes: 5
         run: python -u tools/import_sfx_library.py
+      - uses: actions/cache/save@v4
+        if: always() && steps.check.outputs.needed == 'true'
+        with:
+          path: ~/.cache/eva-sfx-import
+          key: eva-sfx-source-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Activate and verify offline playback
         if: steps.check.outputs.needed == 'true'
         timeout-minutes: 3
@@ -56,7 +67,7 @@ jobs:
           git fetch origin eva-thai-tts-test
           test "$(git rev-parse origin/eva-thai-tts-test)" = "$GITHUB_SHA"
           git add -f assets/sfx
-          git add eva_scene/recorded_sfx.py eva_scene/scene.json eva_scene/render_scene.py .github/workflows/eva-scene.yml
+          git add eva_scene/recorded_sfx.py eva_scene/scene.json eva_scene/render_scene.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Vendor verified licensed SFX library and activate offline playback"
