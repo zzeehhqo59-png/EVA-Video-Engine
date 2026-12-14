@@ -1,0 +1,90 @@
+name: Thai neural voice comparison
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['.github/workflows/eva-neural-tts.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  makham:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyThaiTTS
+        run: |
+          python -m pip install 'PyThaiTTS==1.0.0' soundfile
+      - name: Generate Thai voice samples
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          from pythaitts import TTS
+          import traceback, soundfile as sf
+          from pathlib import Path
+          import numpy as np
+          phrases = [
+              "คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก",
+              "ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต",
+              "และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น มันก็จะตัวโตเท่ากับตัวโตเอง",
+              "อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ เพื่อนที่เขาจะไม่พลาดความรู้ใหม่ ๆ",
+          ]
+          for model, voice, name in [
+              ("makham_paradee", None, "paradee"),
+              ("makham", "newvoice_male", "makham-male"),
+              ("fastthaig2p", "thai_som", "fastthai-som"),
+          ]:
+              try:
+                  engine = TTS(pretrained=model)
+                  clips = []
+                  for i, phrase in enumerate(phrases):
+                      path = f"/tmp/{name}-{i}.wav"
+                      args = {"filename":path}
+                      if voice: args["speaker_idx"] = voice
+                      engine.tts(phrase, **args)
+                      audio, sr = sf.read(path)
+                      assert len(audio) > sr / 4 and np.max(np.abs(audio)) > .001
+                      clips.append(audio)
+                      if i == 0: sf.write(f"output/{name}-sample.wav", audio, sr)
+                  combined = np.concatenate([part for clip in clips for part in (clip, np.zeros(int(sr*.25)))])
+                  sf.write(f"output/{name}-full.wav", combined, sr)
+                  print(name, "SUCCESS", len(combined)/sr, flush=True)
+              except Exception:
+                  traceback.print_exc()
+          assert list(Path("output").glob("*-sample.wav")), "No sample generated"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: makham-thai-samples
+          path: output/
+          if-no-files-found: warn
+          retention-days: 7
+  edge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install edge-tts
+      - name: Generate Thai voices
+        run: |
+          mkdir -p output
+          text='คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก'
+          full='คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น มันก็จะตัวโตเท่ากับตัวโตเอง อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ เพื่อนที่เขาจะไม่พลาดความรู้ใหม่ ๆ'
+          for voice in th-TH-NiwatNeural th-TH-PremwadeeNeural; do
+            timeout 45 edge-tts --voice "$voice" --text "$text" --write-media "output/$voice-sample.mp3" || true
+            timeout 60 edge-tts --voice "$voice" --text "$full" --write-media "output/$voice-full.mp3" || true
+          done
+          find output -type f -empty -delete
+          test -n "$(find output -type f -name '*.mp3' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: edge-thai-samples
+          path: output/
+          if-no-files-found: warn
+          retention-days: 7
