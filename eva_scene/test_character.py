@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError
 from pathlib import Path
 from PIL import ImageColor
 from character_builder import PROFILES,parse_profiles,profile
-from render_scene import sprite,background
+from render_scene import sprite,background,validate_text_assets,draw_character_header
 from arm_rig import arm_joints,CANVAS
 from prop_motion import View,draw_cast,showcase_story
 from acting import EMOTIONS
