@@ -10,6 +10,7 @@ from arm_rig import CANVAS, ORIGIN, draw_arm
 from walk_rig import travel, draw_leg, REST
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_core"))
 from text_guard import subtitle, select_font
+from prop_motion import View, draw_cast, duel_story, showcase_story
 
 W,H,FPS,SR=1280,720,24,24000
 DURATION=180
@@ -89,7 +90,7 @@ def background():
     return im
 
 @lru_cache(maxsize=512)
-def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST):
+def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,managed_props=False,left_target=None,right_target=None):
     im=Image.new("RGBA",(250,300));d=ImageDraw.Draw(im)
     ink="#303744";skin="#f4cfaa";hair="#263743" if role=="hero" else "#342d45"
     robe="#397b83" if role=="hero" else "#a65771";light="#80b5b5" if role=="hero" else "#d99aa6"
@@ -119,8 +120,8 @@ def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST):
     if mouth:d.ellipse((117,151,134,165),fill="#80494c",outline=ink,width=2)
     else:d.arc((117,150,134,160),0,180,fill=ink,width=2)
     canvas=Image.new("RGBA",CANVAS);canvas.paste(im,ORIGIN,im);d=ImageDraw.Draw(canvas)
-    draw_arm(d,-1,pose,tick,speaking,robe,light,skin,ink)
-    draw_arm(d,1,pose,tick,speaking,robe,light,skin,ink,weapon=role=="girl" and pose in ("ready","attack"))
+    draw_arm(d,-1,pose,tick,speaking,robe,light,skin,ink,target=left_target)
+    draw_arm(d,1,pose,tick,speaking,robe,light,skin,ink,weapon=not managed_props and role=="girl" and pose in ("ready","attack"),target=right_target)
     legs=Image.new('RGBA',CANVAS);ld=ImageDraw.Draw(legs)
     for side in (-1,1):draw_leg(ld,gait,side,ink)
     legs.alpha_composite(canvas,(0,gait[4]))
@@ -128,7 +129,7 @@ def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST):
     if face<0:im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     return im
 
-def draw_frame(base,t,lines,starts,ends,events,voice):
+def draw_frame(base,t,lines,starts,ends,events,voice,story=None):
     f=int(round(t*FPS));i=max(0,min(len(lines)-1,bisect.bisect_right(starts,f)-1))
     line=lines[i];beat=line["beat"]; start=starts[i]; end=ends[i]
     u=max(0,(f-start)/FPS);talk=start<=f<line["end_frame"]
@@ -165,16 +166,17 @@ def draw_frame(base,t,lines,starts,ends,events,voice):
         if i>=len(lines)-2:
             hf=-1
             hx,hg,ht,hw=travel(440,260,(f-starts[-2])/FPS,3.6,-1)
+    views=[]
     for x,y,role,face,p,gait,gait_tick,walking in [(hx,hy,"hero",hf,hp,hg,ht,hw),(gx,gy,"girl",gf,gp,gg,gt,gw)]:
-        d.ellipse((x-58,y-8,x+58,y+15),fill="#63716d")
         m=False
         if talk and line["character"]==role:
             at=int(t*SR);chunk=voice[max(0,at-480):at+480]
             m=bool(len(chunk) and np.sqrt(np.mean(chunk**2))>.012)
         pose=p if p!="idle" else ("walk" if walking else "idle")
         tick=gait_tick if walking else int(t*(24 if p=="attack" else 10))%24
-        sp=sprite(role,face,pose,m,int((t+x*.013)%4.6<.12),False,tick,talk and line["character"]==role,gait)
-        im.paste(sp,(round(x-CANVAS[0]/2),round(y-284-ORIGIN[1])),sp)
+        views.append(View(role,role,x,y,face,pose,tick,m,int((t+x*.013)%4.6<.12),talk and line["character"]==role,gait))
+    if story is None:story=duel_story(starts,lines)
+    draw_cast(im,story.snapshot(f),views,sprite)
     d=ImageDraw.Draw(im)
     # timed action effects: gold aura, slash arcs, impact and floating sparks.
     if beat in ("duel","magic","surprise"):
@@ -216,6 +218,24 @@ def save_walk_preview(diag):
         frames.append(im.resize((640,360),Image.Resampling.LANCZOS))
     frames[0].save(diag/"walk-preview.gif",save_all=True,append_images=frames[1:],duration=42,loop=0,disposal=2)
 
+def save_prop_preview(out):
+    """Real frames driven by Story snapshots, independent of the speech pipeline."""
+    story=showcase_story();base=background();frames=[];samples=[]
+    for f in range(0,649,4):
+        snap=story.snapshot(f);im=base.copy()
+        # Keep the preview close enough for grip/prop contact inspection.
+        views=[View("hero","hero",535,527,1),View("girl","girl",725,527,-1)]
+        draw_cast(im,snap,views,sprite)
+        d=ImageDraw.Draw(im);d.rectangle((0,0,W,38),fill="#17272e")
+        label=snap["transition"]["action"].upper().replace("_"," ") if snap["transition"] else "HOLD"
+        text(d,(640,19),"EVA / CONTINUITY TEST  -  "+label,20,"#f8e7b9")
+        frame=im.resize((640,360),Image.Resampling.LANCZOS);frames.append(frame)
+        if f in (0,48,96,192,240,300,396,432,516,624):samples.append(frame)
+    frames[0].save(out/"prop-continuity-preview.gif",save_all=True,append_images=frames[1:],duration=167,loop=0,disposal=2)
+    sheet=Image.new("RGB",(1280,360*5))
+    for i,frame in enumerate(samples):sheet.paste(frame,((i%2)*640,(i//2)*360))
+    sheet.save(out/"prop-contact-sheet.png")
+    savej(out/"prop-continuity.json",{"fps":24,"sample_stride":4,"frames":[story.snapshot(f) for f in range(649)]})
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");ap.add_argument("--preview-only",action="store_true");args=ap.parse_args()
     clock=time.monotonic(); timings={}
@@ -228,6 +248,7 @@ def main():
     mark("glyph-preflight")
     if args.preview_only:
         save_walk_preview(diag)
+        save_prop_preview(out)
         sheet=Image.new("RGB",(1040,760),"#e1d3b1")
         for i,(role,face,pose,tick) in enumerate([("hero",1,"idle",0),("girl",-1,"ready",0),("girl",1,"attack",6),("girl",-1,"attack",18)]):
             sp=sprite(role,face,pose,False,False,False,tick,False,REST)
@@ -293,12 +314,13 @@ def main():
     for name,a in [("narration",voice),("ambience",bed),("effects",fx),("mixed",mixed)]:sf.write(diag/(name+".wav"),a,SR,subtype="PCM_16")
     savej(diag/"timeline.json",{"duration":total,"fps":FPS,"sample_rate":SR,"lines":lines,"events":events,"pacing":pacing})
     mark("render-start")
+    story=duel_story(starts,lines)
     base=background();target=out/"scene-paced.mp4"
     p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(diag/"mixed.wav"),"-c:v","libx264","-threads","4","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","160k","-movflags","+faststart","-t",str(total),str(target)],stdin=subprocess.PIPE)
     thumbs=[]
     try:
         for f in range(ends[-1]):
-            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice)
+            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice,story)
             if f in {round(i*(ends[-1]-1)/5) for i in range(6)}:
                 im.save(diag/f"frame-{f//FPS:03d}.png");thumbs.append(im.resize((384,216)))
                 print(f"Rendered {f//FPS}s / {total:.2f}s",flush=True)

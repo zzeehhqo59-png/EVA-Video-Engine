@@ -1,0 +1,7 @@
+# Visual continuity adapter — 2026-12-14
+- Repository zzeehhqo59-png/EVA-Video-Engine, branch eva-thai-tts-test. Speaker is now a separate app and must not be used.
+- The previous full verified build 49312287081 is the baseline (27 unit tests, all 26 source/final ASR and physical checks, 87.708 seconds). Preserve it; graphics changes trigger fast previews only.
+- prop_motion.py consumes Story.snapshot and draws a single sword, sheath, bags, books, ring, pill, and flight height. The existing duel renderer now uses a timed Story: sheath visible from arrival, draw during challenge, hold through duel, return during magic. The old clip is not rewritten.
+- Arm IK uses fixed 36/34/10 segment lengths and shared palm anchors. Preview uses both existing characters and explicit abilities; includes draw/store, levitation, book handoff and flight. Preview is intentionally silent and not a finished film.
+- Limits: 2D procedural art, no authored cloth/meditation pose, generic props are simple shapes, occlusion and handoff still require visual review. World movement, arbitrary concurrent events and configurable art assets remain future work. Existing renderer only schedules the sword in the original duel; other abilities demonstrated separately, not inserted into dialogue without story justification.
+- Use full QA for final video; no audio changes in this commit.

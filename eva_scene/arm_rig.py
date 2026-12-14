@@ -48,8 +48,26 @@ def sleeve(d,a,b,r0,r1,color,ink):
     nx,ny=-dy/length,dx/length
     p=[(a[0]+nx*r0,a[1]+ny*r0),(b[0]+nx*r1,b[1]+ny*r1),(b[0]-nx*r1,b[1]-ny*r1),(a[0]-nx*r0,a[1]-ny*r0)]
     d.polygon(p,fill=color,outline=ink,width=2)
-def draw_arm(d,side,pose,tick,speaking,robe,light,skin,ink,weapon=False):
-    sh,el,wr,hand,angle=arm_joints(side,pose,tick,speaking)
+def reach_joints(side,target):
+    """Analytic IK for a 36px upper arm and 34+10px forearm/hand.
+    The palm, not the wrist, is the attachment anchor.
+    """
+    sh=(260+side*29,213)
+    vx,vy=target[0]-sh[0],target[1]-sh[1]
+    distance=math.hypot(vx,vy)
+    if distance<1e-6:vx,vy,distance=0.,1.,1.
+    r=max(8.001,min(79.999,distance))
+    ux,uy=vx/distance,vy/distance
+    hand=(sh[0]+ux*r,sh[1]+uy*r)
+    along=(36**2-44**2+r*r)/(2*r)
+    height=math.sqrt(max(0,36**2-along**2))
+    el=(sh[0]+ux*along-side*uy*height,sh[1]+uy*along+side*ux*height)
+    wx,wy=(hand[0]-el[0])/44,(hand[1]-el[1])/44
+    wr=(el[0]+34*wx,el[1]+34*wy)
+    return sh,el,wr,hand,math.atan2(wx,wy)
+
+def draw_arm(d,side,pose,tick,speaking,robe,light,skin,ink,weapon=False,target=None):
+    sh,el,wr,hand,angle=reach_joints(side,target) if target is not None else arm_joints(side,pose,tick,speaking)
     sleeve(d,sh,el,13,16,robe,ink)
     x,y=el;d.ellipse((x-14,y-14,x+14,y+14),fill=robe,outline=ink,width=2)
     sleeve(d,el,wr,15,11,light,ink)
