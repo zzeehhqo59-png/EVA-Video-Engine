@@ -13,7 +13,7 @@ jobs:
   import:
     if: github.repository == 'zzeehhqo59-png/EVA-Video-Engine' && github.ref == 'refs/heads/eva-thai-tts-test'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 22
     permissions:
       contents: write
     steps:
@@ -49,7 +49,7 @@ jobs:
           restore-keys: eva-sfx-source-v1-
       - name: Import reviewed sources once
         if: steps.check.outputs.needed == 'true'
-        timeout-minutes: 5
+        timeout-minutes: 9
         run: python -u tools/import_sfx_library.py
       - uses: actions/cache/save@v4
         if: always() && steps.check.outputs.needed == 'true'

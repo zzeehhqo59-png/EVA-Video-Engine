@@ -2,7 +2,8 @@
 Normal builds never run this script. No credentials are read by Python.
 Only exact, allowlisted ZIP basenames; never extract arbitrary ZIP paths.
 """
-import hashlib,io,json,re,subprocess,sys,tempfile,urllib.request,zipfile,html,os
+import hashlib,io,json,re,subprocess,sys,tempfile,urllib.request,zipfile,html,os,shutil
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin,urlparse,unquote
 ROOT=Path(__file__).resolve().parents[1]
@@ -19,24 +20,31 @@ PACKS=[
  ("artisticdude","artisticdude","CC0-1.0","https://opengameart.org/content/swishes-sound-pack",
   "https://opengameart.org/sites/default/files/swishes.zip",["swishes.zip"]),
  ("rubberduck","rubberduck","CC0-1.0","https://opengameart.org/content/100-cc0-sfx",
-  "https://opengameart.org/sites/default/files/100-CC0-SFX.zip",["100-CC0-SFX.zip"]),
+  "https://opengameart.org/sites/default/files/100-CC0-SFX.zip",["100-CC0-SFX.zip","100-cc0-sfx.zip","100-CC0-SFX_0.zip","100-CC0-SFX_1.zip"]),
  ("kenney-impact","Kenney","CC0-1.0","https://kenney.nl/assets/impact-sounds",
   "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",["kenney_impact-sounds.zip"]),
 ]
 LICENSE_URL={"CC0-1.0":"https://creativecommons.org/publicdomain/zero/1.0/","CC-BY-3.0":"https://creativecommons.org/licenses/by/3.0/"}
 def get(url,limit=32*1024*1024):
-    if urlparse(url).scheme!="https" or urlparse(url).hostname not in ("opengameart.org","kenney.nl","www.kenney.nl"):raise ValueError("Unapproved download host")
+    if urlparse(url).scheme!="https" or urlparse(url).hostname not in ("opengameart.org","kenney.nl","www.kenney.nl","upload.wikimedia.org"):raise ValueError("Unapproved download host")
     req=urllib.request.Request(url,headers={"User-Agent":"EVA-Video-Engine/1.0 licensed asset import"})
     with urllib.request.urlopen(req,timeout=30) as r:
-        if urlparse(r.url).hostname not in ("opengameart.org","kenney.nl","www.kenney.nl"):raise ValueError("Unexpected redirect")
+        if urlparse(r.url).hostname not in ("opengameart.org","kenney.nl","www.kenney.nl","upload.wikimedia.org"):raise ValueError("Unexpected redirect")
         raw=r.read(limit+1)
     if len(raw)>limit:raise ValueError("Download too large")
     return raw
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__();self.urls=[]
+    def handle_starttag(self,tag,attrs):
+        self.urls.extend(value for key,value in attrs if key in ("href","data-url","data-download") and value)
+def normalized_zip(name):
+    return re.sub(r"[^a-z0-9]","",re.sub(r"[_-]\d+$","",Path(name.lower()).stem))
 def get_zip(page,url,names):
     # The public page title can omit Drupal's uploaded-file suffix.
     # Prefer the documented current files, then explicitly allowed basenames.
     candidates=[url];errors=[]
-    allowed={n.lower() for n in names}
+    allowed={normalized_zip(n) for n in names}
     cache=Path(os.getenv("EVA_SFX_IMPORT_CACHE",str(Path.home()/".cache/eva-sfx-import")))
     cache.mkdir(parents=True,exist_ok=True)
     if urlparse(url).hostname=="opengameart.org":
@@ -47,7 +55,7 @@ def get_zip(page,url,names):
             raw=path.read_bytes()
             if zipfile.is_zipfile(io.BytesIO(raw)):
                 with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                    if z.testzip() is None:
+                    if sum(m.file_size for m in z.infolist())<=100*1024*1024 and z.testzip() is None:
                         print("Reusing verified archive",candidate,len(raw),flush=True)
                         return raw,candidate
             path.unlink()
@@ -74,13 +82,17 @@ def get_zip(page,url,names):
     pages=[page]
     if "20-sword-sound-effects-attacks-and-clashes" in page:
         pages.append("https://opengameart.org/node/122900")
+    if "100-cc0-sfx" in page:pages.append("https://opengameart.org/node/85570")
     for source in pages:
         try:
             markup=get(source,2*1024*1024).decode("utf8","replace")
-            for link in re.findall(r"""(?:href|data-url|data-download)\s*=\s*["']([^"']+)["']""",markup,re.I):
-                full=urljoin(source,html.unescape(link))
-                if Path(unquote(urlparse(full).path)).name.lower() in allowed and full not in candidates:
+            parser=Links();parser.feed(markup)
+            for link in parser.urls:
+                full=urljoin(source,html.unescape(link));parsed=urlparse(full)
+                name=Path(unquote(parsed.path)).name
+                if name.lower().endswith(".zip") and normalized_zip(name) in allowed and full not in candidates:
                     candidates.append(full)
+                    print("Discovered creator attachment:",full,flush=True)
         except Exception as e:errors.append(f"{source}: {e}")
         result=attempt()
         if result:return result
@@ -115,12 +127,17 @@ def roles(pack,name):
     raise ValueError(pack)
 def main():
     if DEST.exists():raise SystemExit("Asset library exists; refusing to overwrite")
-    manifest={"version":1,"sources":{},"assets":[]}
+    manifest={"version":1,"sources":{},"assets":[],"unavailable_sources":[]}
     total=0
     with tempfile.TemporaryDirectory(dir=ROOT) as d:
         stage=Path(d)/"sfx";stage.mkdir()
         for pack,creator,license_id,page,url,names in PACKS:
-            raw,download=get_zip(page,url,names)
+            try:raw,download=get_zip(page,url,names)
+            except Exception as e:
+                if pack not in ("rubberduck","kenney-impact"):raise
+                manifest["unavailable_sources"].append({"pack":pack,"error":str(e)})
+                print("Optional source unavailable:",pack,e,flush=True)
+                continue
             manifest["sources"][pack]={"creator":creator,"license":license_id,"license_url":LICENSE_URL[license_id],"source":page,"download":download,"archive_sha256":hashlib.sha256(raw).hexdigest()}
             count=0
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -147,6 +164,42 @@ def main():
                     if total>40*1024*1024 or len(manifest["assets"])>500:raise ValueError("Asset budget exceeded")
             if count==0:raise ValueError("Empty pack "+pack)
             print(pack,count,"audio files",flush=True)
+        # Independent CC0 gong recordings from Wikimedia Commons, with
+        # published SHA-1, original metadata and exact immutable original URLs.
+        gongs=[
+            ("commons-gong-short","Stephan (PDSounds), excerpt by Ocaasi",
+             "https://commons.wikimedia.org/wiki/File:Gong_or_bell_vibrant_(short).ogg",
+             "https://upload.wikimedia.org/wikipedia/commons/4/42/Gong_or_bell_vibrant_%28short%29.ogg",
+             "1f59feca1770dafa77cccecf0bf38ed17df85d53",58187,"gong-short.ogg"),
+            ("commons-meditation-gong","Marble Toast",
+             "https://commons.wikimedia.org/wiki/File:Meditation_Gong.ogg",
+             "https://upload.wikimedia.org/wikipedia/commons/a/a8/Meditation_Gong.ogg",
+             "2a8179f9a38b2e5e79ce1a45f505d886d84b06d6",524412,"meditation-gong.ogg"),
+        ]
+        for pack,creator,page,url,sha1,size,name in gongs:
+            try:
+                cache=Path(os.getenv("EVA_SFX_IMPORT_CACHE",str(Path.home()/".cache/eva-sfx-import")))
+                cache.mkdir(parents=True,exist_ok=True);cached=cache/(sha1+".ogg")
+                data=cached.read_bytes() if cached.exists() else get(url,2*1024*1024)
+                if len(data)!=size or hashlib.sha1(data).hexdigest()!=sha1:
+                    cached.unlink(missing_ok=True);raise ValueError("Published original SHA-1 or size mismatch")
+                cached.write_bytes(data)
+                relative=Path(pack)/name;target=stage/relative;target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
+                info=json.loads(subprocess.check_output(["ffprobe","-v","error","-select_streams","a:0","-show_entries","stream=codec_name:format=duration","-of","json",str(target)],timeout=15))
+                duration=float(info["format"]["duration"])
+                if not info["streams"] or not 2<=duration<=30:raise ValueError("Unexpected gong duration")
+                digest=hashlib.sha256(data).hexdigest()
+                manifest["sources"][pack]={"creator":creator,"license":"CC0-1.0","license_url":LICENSE_URL["CC0-1.0"],"source":page,"download":url,"archive_sha256":digest,"published_sha1":sha1}
+                manifest["assets"].append({"path":relative.as_posix(),"pack":pack,"original_member":name,"roles":["gong"],"seconds":round(duration,4),"bytes":len(data),"sha256":digest})
+                total+=len(data)
+                print("Verified independent gong",name,duration,flush=True)
+            except Exception as e:
+                shutil.rmtree(stage/pack,ignore_errors=True)
+                manifest["unavailable_sources"].append({"pack":pack,"error":str(e)})
+                print("Gong candidate unavailable:",pack,e,flush=True)
+        if not any("gong" in x["roles"] for x in manifest["assets"]):
+            raise RuntimeError("No real licensed gong available; refusing to activate a fake replacement")
+        if total>40*1024*1024 or len(manifest["assets"])>500:raise ValueError("Asset budget exceeded")
         manifest["assets"].sort(key=lambda x:(x["pack"],x["path"]))
         (stage/"manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf8")
         text="# SFX attribution and redistribution\n\nOriginal files redistributed under their individual licenses. See manifest.json for per-file provenance and SHA-256. Playback may trim, fade, resample, loop and mix clips. No claim of exclusive ownership.\n\n"

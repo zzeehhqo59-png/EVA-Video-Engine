@@ -19,8 +19,18 @@ def main():
     a='        text(d,(640,410),"50 RPG sound effects - Kenney / CC0",24,"#f8eed8")'
     b='        text(d,(640,455),"https://opengameart.org/content/50-rpg-sound-effects",20,"#b8c7c9")'
     if a not in s or b not in s:raise ValueError("Credit template changed")
-    s=s.replace(a,'        text(d,(640,405),"Kenney / StarNinjas / artisticdude / rubberduck - CC0",24,"#f8eed8")')
-    s=s.replace(b,'        text(d,(640,453),"Full source URLs and licenses: assets/sfx/ATTRIBUTION.md",20,"#b8c7c9")')
+    source_manifest=json.loads((ROOT/"assets/sfx/manifest.json").read_text(encoding="utf8"))
+    # Credit only imported sources; all exact titles and URLs are in the manifest.
+    creators=[]
+    for src in source_manifest["sources"].values():
+        if src["license"]=="CC0-1.0":
+            name=src["creator"].split(" (")[0].split(",")[0]
+            if name not in creators:creators.append(name)
+    s=s.replace(a,'        text(d,(640,403),'+repr("CC0: "+", ".join(creators[:3]))+',22,"#f8eed8")')
+    extra="CC0: "+", ".join(creators[3:]) if len(creators)>3 else ""
+    if extra:s=s.replace(b,'        text(d,(640,438),'+repr(extra)+',20,"#f8eed8")\n'+b)
+
+    s=s.replace(b,'        text(d,(640,478),"Full source URLs and licenses: assets/sfx/ATTRIBUTION.md",20,"#b8c7c9")')
     s=s.replace("if external audio assets are unavailable","if checked-in audio assets are missing or invalid")
     p.write_text(s,encoding="utf8")
     # Workflow edits are made separately by the maintainer, not the restricted job token.
