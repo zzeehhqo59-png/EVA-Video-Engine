@@ -1,0 +1,40 @@
+name: Thai eSpeak NG audio test
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['.github/workflows/eva-thai-tts.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthesize:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 10
+    steps:
+      - name: Install and verify Thai eSpeak NG
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends espeak-ng ffmpeg ca-certificates
+          espeak-ng --version
+          espeak-ng --voices=th | tee /tmp/thai-voices.txt
+          grep -Eq '[[:space:]]th[[:space:]]' /tmp/thai-voices.txt
+      - name: Generate Thai narration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          espeak-ng -v th -s 145 -w output/sample.wav 'คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก'
+          espeak-ng -v th -s 145 -w output/nile-thai.wav 'คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น มันก็จะตัวโตเท่ากับตัวโตเอง อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ เพื่อนที่เขาจะไม่พลาดความรู้ใหม่ๆ'
+          ffmpeg -hide_banner -loglevel error -i output/nile-thai.wav -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a libmp3lame -b:a 128k output/nile-thai.mp3
+          ffprobe -v error -show_entries format=duration,size -of json output/nile-thai.wav
+          test -s output/sample.wav
+          test -s output/nile-thai.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thai-espeak-ng-audio
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
