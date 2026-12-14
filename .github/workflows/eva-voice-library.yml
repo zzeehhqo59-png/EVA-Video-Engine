@@ -1,0 +1,66 @@
+name: Eva Thai character voice library
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['.github/workflows/eva-voice-library.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {engine: fastthaig2p, voice: thai_som, gender: female}
+          - {engine: makham, voice: newvoice_female, gender: female}
+          - {engine: makham, voice: newvoice_male, gender: male}
+          - {engine: vachana, voice: th_f_1, gender: female}
+          - {engine: vachana, voice: th_f_2, gender: female}
+          - {engine: vachana, voice: th_m_1, gender: male}
+          - {engine: vachana, voice: th_m_2, gender: male}
+    env:
+      ENGINE: ${{ matrix.engine }}
+      VOICE: ${{ matrix.voice }}
+      GENDER: ${{ matrix.gender }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Thai speech engine
+        run: python -m pip install 'PyThaiTTS==1.0.0' soundfile numpy
+      - name: Produce and validate audition
+        run: |
+          mkdir -p output
+          python - <<'PY'
+          import os, json, hashlib, subprocess
+          from pathlib import Path
+          import numpy as np
+          import soundfile as sf
+          from pythaitts import TTS
+          engine, voice, gender = (os.environ[k] for k in ("ENGINE","VOICE","GENDER"))
+          model = TTS(pretrained=engine)
+          script = ["วันนี้เรามีเรื่องสนุกมาเล่าให้ฟัง", "อย่าลืมติดตาม เพื่อจะได้ไม่พลาดความรู้ใหม่ ใหม่"]
+          clips=[]
+          for i, line in enumerate(script):
+              p=Path(f"/tmp/{voice}-{i}.wav")
+              model.tts(line, speaker_idx=voice, filename=str(p))
+              x=np.frombuffer(subprocess.check_output(["ffmpeg","-v","error","-i",str(p),"-ac","1","-ar","24000","-f","f32le","-"]),dtype="<f4")
+              if not 6000 <= len(x) <= 480000 or not np.isfinite(x).all() or np.max(np.abs(x))<.005:
+                  raise RuntimeError("Invalid audio")
+              clips.append(x)
+          audio=np.concatenate([clips[0],np.zeros(6000,dtype=np.float32),clips[1]])
+          wav=Path("output") / f"{voice}.wav"
+          sf.write(wav,audio,24000,subtype="PCM_16")
+          meta={"engine":engine,"voice":voice,"gender":gender,"duration_seconds":len(audio)/24000,"script":script,"sha256":hashlib.sha256(wav.read_bytes()).hexdigest(),"status":"audio_generated_not_listening_approved","source":{"fastthaig2p":"https://github.com/awslabs/FastThaiG2P","makham":"https://huggingface.co/pythainlp/MakHamTTS","vachana":"https://huggingface.co/VIZINTZOR/VachanaTTS"}[engine]}
+          Path(f"output/{voice}.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(meta,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eva-voice-${{ matrix.voice }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
