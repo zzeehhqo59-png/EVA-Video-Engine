@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "lines": {
+    "l01": {
+      "hero": [
+        "tired",
+        "none",
+        "partner"
+      ]
+    },
+    "l03": {
+      "hero": [
+        "relieved",
+        "explain",
+        "partner"
+      ],
+      "girl": [
+        "curious",
+        "none",
+        "partner"
+      ]
+    },
+    "l04": {
+      "girl": [
+        "curious",
+        "explain",
+        "partner"
+      ]
+    },
+    "l05": {
+      "hero": [
+        "worried",
+        "plead",
+        "partner"
+      ],
+      "girl": [
+        "confused",
+        "none",
+        "partner"
+      ]
+    },
+    "l06": {
+      "girl": [
+        "happy",
+        "none",
+        "partner"
+      ],
+      "hero": [
+        "confused",
+        "none",
+        "partner"
+      ]
+    },
+    "l07": {
+      "hero": [
+        "embarrassed",
+        "shrug",
+        "away"
+      ]
+    },
+    "l08": {
+      "hero": [
+        "surprised",
+        "none",
+        "front"
+      ],
+      "girl": [
+        "determined",
+        "none",
+        "partner"
+      ]
+    },
+    "l09": {
+      "girl": [
+        "determined",
+        "none",
+        "partner"
+      ]
+    },
+    "l10": {
+      "hero": [
+        "happy",
+        "celebrate",
+        "partner"
+      ]
+    },
+    "l11": {
+      "hero": [
+        "worried",
+        "none",
+        "partner"
+      ]
+    },
+    "l12": {
+      "hero": [
+        "worried",
+        "plead",
+        "partner"
+      ]
+    },
+    "l13": {
+      "girl": [
+        "angry",
+        "none",
+        "partner"
+      ],
+      "hero": [
+        "surprised",
+        "none",
+        "partner"
+      ]
+    },
+    "l14": {
+      "hero": [
+        "worried",
+        "plead",
+        "partner"
+      ]
+    },
+    "l15": {
+      "girl": [
+        "confused",
+        "none",
+        "partner"
+      ]
+    },
+    "l16": {
+      "hero": [
+        "surprised",
+        "none",
+        "front"
+      ],
+      "girl": [
+        "surprised",
+        "none",
+        "partner"
+      ]
+    },
+    "l17": {
+      "girl": [
+        "surprised",
+        "none",
+        "partner"
+      ]
+    },
+    "l18": {
+      "hero": [
+        "embarrassed",
+        "shrug",
+        "away"
+      ]
+    },
+    "l19": {
+      "hero": [
+        "surprised",
+        "none",
+        "front"
+      ],
+      "girl": [
+        "surprised",
+        "none",
+        "front"
+      ]
+    },
+    "l20": {
+      "hero": [
+        "confused",
+        "think",
+        "partner"
+      ]
+    },
+    "l21": {
+      "girl": [
+        "relieved",
+        "none",
+        "partner"
+      ]
+    },
+    "l22": {
+      "hero": [
+        "surprised",
+        "shrug",
+        "partner"
+      ]
+    },
+    "l23": {
+      "hero": [
+        "sad",
+        "none",
+        "away"
+      ],
+      "girl": [
+        "happy",
+        "none",
+        "partner"
+      ]
+    },
+    "l24": {
+      "hero": [
+        "determined",
+        "none",
+        "partner"
+      ]
+    },
+    "l25": {
+      "girl": [
+        "happy",
+        "salute",
+        "partner"
+      ],
+      "hero": [
+        "worried",
+        "none",
+        "partner"
+      ]
+    },
+    "l26": {
+      "hero": [
+        "tired",
+        "none",
+        "away"
+      ]
+    }
+  }
+}

@@ -41,6 +41,10 @@ class View:
     speaking:bool=False
     gait:tuple=REST
     altitude:float=0
+    expression:tuple=None
+    gaze:int=0
+    eyelid:float=1.
+    mouth_level:int=0
     def origin(self):return (round(self.x-CANVAS[0]/2),round(self.y-self.altitude-324))
     def world(self,p):
         ox,oy=self.origin()
@@ -201,7 +205,7 @@ def draw_cast(im,snapshot,views,sprite):
         for slot in ("left_hand","right_hand"):
             p=layout.targets.get((v.actor,slot))
             targets.append(None if p is None else tuple(round(c,2) for c in v.local(p)))
-        sp=sprite(v.role,v.face,v.pose,v.mouth,v.blink,False,v.tick,v.speaking,v.gait,True,*targets)
+        sp=sprite(v.role,v.face,v.pose,v.mouth,v.blink,False,v.tick,v.speaking,v.gait,True,*targets,expression=v.expression,gaze=v.gaze,eyelid=v.eyelid,mouth_level=v.mouth_level)
         im.paste(sp,v.origin(),sp)
     d=ImageDraw.Draw(im)
     for item in layout.items.values():

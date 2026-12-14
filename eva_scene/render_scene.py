@@ -11,6 +11,7 @@ from walk_rig import travel, draw_leg, REST
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_core"))
 from text_guard import subtitle, select_font
 from prop_motion import View, draw_cast, duel_story, showcase_story
+from acting import EMOTIONS,GESTURES,draw_face,validate as validate_acting,performance,blink
 
 W,H,FPS,SR=1280,720,24,24000
 DURATION=180
@@ -90,7 +91,7 @@ def background():
     return im
 
 @lru_cache(maxsize=512)
-def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,managed_props=False,left_target=None,right_target=None):
+def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,managed_props=False,left_target=None,right_target=None,expression=None,gaze=0,eyelid=1.,mouth_level=0):
     im=Image.new("RGBA",(250,300));d=ImageDraw.Draw(im)
     ink="#303744";skin="#f4cfaa";hair="#263743" if role=="hero" else "#342d45"
     robe="#397b83" if role=="hero" else "#a65771";light="#80b5b5" if role=="hero" else "#d99aa6"
@@ -109,16 +110,11 @@ def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,manag
         for xx in [50,188]:
             d.rounded_rectangle((xx-8,93,xx+8,178),radius=7,fill=hair)
             d.ellipse((xx-7,162,xx+7,176),fill=gold)
-    for xx in [99,153]:
-        if blink:d.arc((xx-11,118,xx+11,132),0,180,fill=ink,width=3)
-        else:
-            d.ellipse((xx-12,111,xx+12,140),fill="#fff3de",outline=ink,width=2)
-            d.ellipse((xx-5,115,xx+8,138),fill="#35566b" if role=="hero" else "#75465f")
-            d.ellipse((xx-3,116,xx+2,121),fill="white")
-        d.line((xx-10,105,xx+10,103 if pose!="attack" else 110),fill=ink,width=3)
-        d.ellipse((xx-18,145,xx-3,151),fill="#e6a28f")
-    if mouth:d.ellipse((117,151,134,165),fill="#80494c",outline=ink,width=2)
-    else:d.arc((117,150,134,160),0,180,fill=ink,width=2)
+    if expression is None:
+        expression=EMOTIONS["determined" if pose=="attack" else "neutral"]
+        eyelid=0. if blink else 1.
+        mouth_level=2 if mouth else 0
+    draw_face(d,role,expression,gaze,eyelid,mouth_level,ink)
     canvas=Image.new("RGBA",CANVAS);canvas.paste(im,ORIGIN,im);d=ImageDraw.Draw(canvas)
     draw_arm(d,-1,pose,tick,speaking,robe,light,skin,ink,target=left_target)
     draw_arm(d,1,pose,tick,speaking,robe,light,skin,ink,weapon=not managed_props and role=="girl" and pose in ("ready","attack"),target=right_target)
@@ -129,7 +125,7 @@ def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False,gait=REST,manag
     if face<0:im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     return im
 
-def draw_frame(base,t,lines,starts,ends,events,voice,story=None):
+def draw_frame(base,t,lines,starts,ends,events,voice,story=None,acting_cues=None):
     f=int(round(t*FPS));i=max(0,min(len(lines)-1,bisect.bisect_right(starts,f)-1))
     line=lines[i];beat=line["beat"]; start=starts[i]; end=ends[i]
     u=max(0,(f-start)/FPS);talk=start<=f<line["end_frame"]
@@ -166,17 +162,20 @@ def draw_frame(base,t,lines,starts,ends,events,voice,story=None):
         if i>=len(lines)-2:
             hf=-1
             hx,hg,ht,hw=travel(440,260,(f-starts[-2])/FPS,3.6,-1)
+    if story is None:story=duel_story(starts,lines)
+    snapshot=story.snapshot(f)
     views=[]
     for x,y,role,face,p,gait,gait_tick,walking in [(hx,hy,"hero",hf,hp,hg,ht,hw),(gx,gy,"girl",gf,gp,gg,gt,gw)]:
-        m=False
-        if talk and line["character"]==role:
-            at=int(t*SR);chunk=voice[max(0,at-480):at+480]
-            m=bool(len(chunk) and np.sqrt(np.mean(chunk**2))>.012)
+        perf=performance(acting_cues or {},role,lines,starts,ends,i,f,voice,SR,FPS)
         pose=p if p!="idle" else ("walk" if walking else "idle")
         tick=gait_tick if walking else int(t*(24 if p=="attack" else 10))%24
-        views.append(View(role,role,x,y,face,pose,tick,m,int((t+x*.013)%4.6<.12),talk and line["character"]==role,gait))
-    if story is None:story=duel_story(starts,lines)
-    draw_cast(im,story.snapshot(f),views,sprite)
+        occupied=any(item["location"]["kind"]=="actor" and item["location"]["ref"]==role and item["location"]["slot"] in ("left_hand","right_hand") for item in snapshot["props"].values())
+        interacting=snapshot["transition"] and snapshot["transition"]["actor"]==role
+        if pose=="idle" and not occupied and not interacting and perf.gesture!="none":
+            pose="gesture:"+perf.gesture;tick=perf.tick
+        views.append(View(role,role,x,y,face,pose,tick,bool(perf.mouth),False,talk and line["character"]==role,gait,
+                          expression=perf.expression,gaze=perf.gaze,eyelid=perf.eyelid,mouth_level=perf.mouth))
+    draw_cast(im,snapshot,views,sprite)
     d=ImageDraw.Draw(im)
     # timed action effects: gold aura, slash arcs, impact and floating sparks.
     if beat in ("duel","magic","surprise"):
@@ -236,6 +235,26 @@ def save_prop_preview(out):
     for i,frame in enumerate(samples):sheet.paste(frame,((i%2)*640,(i//2)*360))
     sheet.save(out/"prop-contact-sheet.png")
     savej(out/"prop-continuity.json",{"fps":24,"sample_stride":4,"frames":[story.snapshot(f) for f in range(649)]})
+def save_acting_preview(out):
+    sheet=Image.new("RGB",(960,690),"#e5d7b9")
+    for i,(name,expr) in enumerate(EMOTIONS.items()):
+        x=i%4*240;y=i//4*230
+        sp=sprite("hero",1,"idle",False,False,False,managed_props=True,expression=expr,gaze=2)
+        crop=sp.crop((174,45,347,230))
+        sheet.paste(crop,(x+33,y+8),crop)
+        text(ImageDraw.Draw(sheet),(x+120,y+210),name.upper(),18,"#253744")
+    sheet.save(out/"expression-library.png")
+    base=background().resize((640,360),Image.Resampling.LANCZOS);frames=[]
+    for k,(g,e) in enumerate(zip(("explain","plead","shrug","salute","think","celebrate"),("curious","worried","confused","relieved","embarrassed","happy"))):
+        for i in range(0,25,2):
+            im=base.copy()
+            for role,face,x,expr,pose,tick in [("hero",1,218,e,"gesture:"+g,i),("girl",-1,420,"curious","idle",0)]:
+                sp=sprite(role,face,pose,False,False,False,tick,False,REST,True,
+                          expression=EMOTIONS[expr],gaze=3,eyelid=blink(k*26+i,role),mouth_level=(i//2)%4 if role=="hero" and i<22 else 0)
+                sp=sp.resize((260,190),Image.Resampling.LANCZOS);im.paste(sp,(x-130,100),sp)
+            d=ImageDraw.Draw(im);d.rectangle((0,0,640,30),fill="#17272e");text(d,(320,15),g.upper()+" / "+e.upper(),16,"#f8e7b9")
+            frames.append(im)
+    frames[0].save(out/"acting-preview.gif",save_all=True,append_images=frames[1:],duration=83,loop=0,disposal=2)
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");ap.add_argument("--preview-only",action="store_true");args=ap.parse_args()
     clock=time.monotonic(); timings={}
@@ -249,6 +268,7 @@ def main():
     if args.preview_only:
         save_walk_preview(diag)
         save_prop_preview(out)
+        save_acting_preview(out)
         sheet=Image.new("RGB",(1040,760),"#e1d3b1")
         for i,(role,face,pose,tick) in enumerate([("hero",1,"idle",0),("girl",-1,"ready",0),("girl",1,"attack",6),("girl",-1,"attack",18)]):
             sp=sprite(role,face,pose,False,False,False,tick,False,REST)
@@ -315,12 +335,13 @@ def main():
     savej(diag/"timeline.json",{"duration":total,"fps":FPS,"sample_rate":SR,"lines":lines,"events":events,"pacing":pacing})
     mark("render-start")
     story=duel_story(starts,lines)
+    acting_cues=validate_acting(json.loads(Path(__file__).with_name("acting_cues.json").read_text(encoding="utf8")),lines,doc["characters"])
     base=background();target=out/"scene-paced.mp4"
     p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(diag/"mixed.wav"),"-c:v","libx264","-threads","4","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","160k","-movflags","+faststart","-t",str(total),str(target)],stdin=subprocess.PIPE)
     thumbs=[]
     try:
         for f in range(ends[-1]):
-            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice,story)
+            im=draw_frame(base,f/FPS,lines,starts,ends,events,voice,story,acting_cues)
             if f in {round(i*(ends[-1]-1)/5) for i in range(6)}:
                 im.save(diag/f"frame-{f//FPS:03d}.png");thumbs.append(im.resize((384,216)))
                 print(f"Rendered {f//FPS}s / {total:.2f}s",flush=True)

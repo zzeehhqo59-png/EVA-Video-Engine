@@ -12,6 +12,19 @@ def arm_joints(side,pose,tick,speaking=False):
         a=1.05+.58*math.sin(t);b=-.52+.67*math.cos(t);w=.18*math.sin(t)
     elif pose=="ready" and side==1:
         a=.65;b=.68;w=.15
+    elif pose.startswith("gesture:"):
+        name=pose.split(":",1)[1]
+        u=math.sin(math.pi*max(0,min(24,tick))/24)**2
+        rest=(side*.32,-side*.16,0.)
+        poses={
+            "explain":(side*(.70 if side==1 else .25),side*(1.03 if side==1 else .15),side*.12),
+            "plead":(-side*.22,-side*1.95,side*.08),
+            "shrug":(side*1.05,side*.95,side*.12),
+            "salute":(side*.18,-side*1.75,side*.1),
+            "think":((-.42 if side==1 else -.18),(-2.05 if side==1 else .22),0.),
+            "celebrate":(side*1.75,side*.75,0.),
+        }
+        a,b,w=(x+(y-x)*u for x,y in zip(rest,poses.get(name,rest)))
     elif pose=="walk":
         a=side*(.24+.45*math.sin(t));b=.22*side;w=.12*math.sin(t)
     elif speaking and side==1:
