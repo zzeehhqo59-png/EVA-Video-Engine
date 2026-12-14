@@ -1,11 +1,15 @@
 """Visual adapter from validated Story snapshots to the existing 2D rig.
 No voice models or external images. Palm anchors are shared by limbs and props.
 """
-import math
+import math, sys
+from pathlib import Path
 from dataclasses import dataclass
 from PIL import ImageDraw
 from arm_rig import CANVAS,arm_joints,reach_joints
 from walk_rig import REST
+# Resolve the sibling core module independently of renderer import order.
+CORE = str(Path(__file__).resolve().parents[1] / "eva_core")
+if CORE not in sys.path: sys.path.insert(0, CORE)
 from continuity import Actor,Prop,Event,Location,Story,smooth
 
 INK="#303744"
