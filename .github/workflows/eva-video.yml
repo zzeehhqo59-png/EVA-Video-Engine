@@ -1,8 +1,8 @@
-name: Eva complete narrated video
+name: EVA legacy Nile demo (manual only)
 on:
   push:
     branches: [eva-thai-tts-test]
-    paths: ['eva_video/**', '.github/workflows/eva-video.yml']
+    paths: ['.github/workflows/eva-video.yml']
   workflow_dispatch:
     inputs:
       voice:
@@ -18,10 +18,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   render:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/eva-thai-tts-test'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          repository: zzeehhqo59-png/EVA-Video-Engine
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
