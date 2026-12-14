@@ -110,7 +110,7 @@
       "sfx": [
         {
           "after_line": "l08",
-          "asset": "bell",
+          "asset": "gong",
           "offset_seconds": 0.15
         },
         {
@@ -222,11 +222,6 @@
         {
           "after_line": "l19",
           "asset": "magic",
-          "offset_seconds": 0.15
-        },
-        {
-          "after_line": "l21",
-          "asset": "bell",
           "offset_seconds": 0.15
         }
       ]

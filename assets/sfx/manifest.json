@@ -1,0 +1,2697 @@
+{
+  "version": 1,
+  "sources": {
+    "kenney-rpg": {
+      "creator": "Kenney",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://kenney.nl/assets/rpg-audio",
+      "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+      "archive_sha256": "3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231"
+    },
+    "reemax": {
+      "creator": "Tuomo Untinen (Reemax) — Heroes of Hawks Haven",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "source": "https://opengameart.org/content/rpg-sound-package",
+      "download": "https://opengameart.org/sites/default/files/soundpack.zip",
+      "archive_sha256": "e9108d2cc7940bb931a0d1b28565221b250bc338c225b98179aac5a5be48dbb8"
+    },
+    "starninjas-blade": {
+      "creator": "StarNinjas",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+      "download": "https://opengameart.org/sites/default/files/sword_-_starninjas_1.zip",
+      "archive_sha256": "87a1fe1cfeee5f282fe06a7a9c25ab9ebf24b7674fe19171b7f2762dffb628c1"
+    },
+    "starninjas-clash": {
+      "creator": "StarNinjas",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+      "download": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+      "archive_sha256": "f363c80ea1627548d336370750651b0d2d092978148ecfb3642717c2efb54b6b"
+    },
+    "artisticdude": {
+      "creator": "artisticdude",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/swishes-sound-pack",
+      "download": "https://opengameart.org/sites/default/files/swishes.zip",
+      "archive_sha256": "7980215241b739a787dcf26f660ce510bb237900968789395a86911619795693"
+    },
+    "rubberduck": {
+      "creator": "rubberduck",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://opengameart.org/content/100-cc0-sfx",
+      "download": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+      "archive_sha256": "a5c135878c132f1c59cca54e60061c296cd0ac27ad031ca2c41b8cd5cab3c706"
+    },
+    "commons-gong-short": {
+      "creator": "Stephan (PDSounds), excerpt by Ocaasi",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Gong_or_bell_vibrant_(short).ogg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/4/42/Gong_or_bell_vibrant_%28short%29.ogg",
+      "archive_sha256": "f57283d08a0ecb052425af1ac1457f827fa27f423d49158963b3370c89fc942d",
+      "published_sha1": "1f59feca1770dafa77cccecf0bf38ed17df85d53"
+    },
+    "commons-meditation-gong": {
+      "creator": "Marble Toast",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Meditation_Gong.ogg",
+      "download": "https://upload.wikimedia.org/wikipedia/commons/a/a8/Meditation_Gong.ogg",
+      "archive_sha256": "790c6f1eba33512a1a4846e6d14dec22d649f85dee8b8556e43f7ae66359a070",
+      "published_sha1": "2a8179f9a38b2e5e79ce1a45f505d886d84b06d6"
+    }
+  },
+  "assets": [
+    {
+      "path": "artisticdude/swish-1.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-1.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.126,
+      "bytes": 34138,
+      "sha256": "9a15c881345c1ce1c39cc31f52f081c8c4dc81fa41111e0079400f39d3ba0e45"
+    },
+    {
+      "path": "artisticdude/swish-10.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-10.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.125,
+      "bytes": 33862,
+      "sha256": "4f7381a76f280d3f36f962ac3f44f16f77eec44797f30715d063c81ea3859024"
+    },
+    {
+      "path": "artisticdude/swish-11.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-11.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.1042,
+      "bytes": 28346,
+      "sha256": "9e81d548d8215fbb36f7a41b5771d4b52c2fd02fbb9b5ff9a4c65118fd88ee4d"
+    },
+    {
+      "path": "artisticdude/swish-12.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-12.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.076,
+      "bytes": 20892,
+      "sha256": "0513a86d428d9ed8601e93b8554580a5932c6c1a82d39d81a8f48883f1807a67"
+    },
+    {
+      "path": "artisticdude/swish-13.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-13.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.0708,
+      "bytes": 19516,
+      "sha256": "698230ba3fe05a68c18d68cd6b3a07fb98e6c1198bb1a4238592ee9912c02c77"
+    },
+    {
+      "path": "artisticdude/swish-2.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-2.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.0958,
+      "bytes": 26136,
+      "sha256": "1ce7752cce3d43f16fc222ad7f7ffb69d9a5fc01e64b93d205765fc37b8e9b0d"
+    },
+    {
+      "path": "artisticdude/swish-3.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-3.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.1459,
+      "bytes": 39390,
+      "sha256": "55b100e2c67fa43dad8510e31e85bbd51a68d5ce84a6e0259e21e19030083e24"
+    },
+    {
+      "path": "artisticdude/swish-4.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-4.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.1458,
+      "bytes": 39384,
+      "sha256": "0060f4a7040edce4cc50d1daa10a9cb76764128a942e4688339e69cd1d5d784c"
+    },
+    {
+      "path": "artisticdude/swish-5.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-5.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.1271,
+      "bytes": 34414,
+      "sha256": "4db41f2d2f97caf94627be05ff2870217fecc86534cf30f2aab413b847a0d50a"
+    },
+    {
+      "path": "artisticdude/swish-6.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-6.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.138,
+      "bytes": 37310,
+      "sha256": "edcaacf008da7ae692566f4fe0d6023ea68d0a014149889e95209be7ee0b746d"
+    },
+    {
+      "path": "artisticdude/swish-7.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-7.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.1875,
+      "bytes": 50420,
+      "sha256": "e6de737a34de16afed094d6170d7679149022f149e0a8356d2f029b0e8f4a4d7"
+    },
+    {
+      "path": "artisticdude/swish-8.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-8.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.1537,
+      "bytes": 41456,
+      "sha256": "113a3709ad889ad2fcf38eaceaf4eb9d67ffe1e96713fed93a6f0aed08769980"
+    },
+    {
+      "path": "artisticdude/swish-9.wav",
+      "pack": "artisticdude",
+      "original_member": "swishes/swish-9.wav",
+      "roles": [
+        "whoosh"
+      ],
+      "seconds": 0.1969,
+      "bytes": 52906,
+      "sha256": "123883f006ce55feecbff11eea5f87c4493df4399989983037144570a23723c1"
+    },
+    {
+      "path": "commons-gong-short/gong-short.ogg",
+      "pack": "commons-gong-short",
+      "original_member": "gong-short.ogg",
+      "roles": [
+        "gong"
+      ],
+      "seconds": 5.6,
+      "bytes": 58187,
+      "sha256": "f57283d08a0ecb052425af1ac1457f827fa27f423d49158963b3370c89fc942d"
+    },
+    {
+      "path": "commons-meditation-gong/meditation-gong.ogg",
+      "pack": "commons-meditation-gong",
+      "original_member": "meditation-gong.ogg",
+      "roles": [
+        "gong"
+      ],
+      "seconds": 15.8323,
+      "bytes": 524412,
+      "sha256": "790c6f1eba33512a1a4846e6d14dec22d649f85dee8b8556e43f7ae66359a070"
+    },
+    {
+      "path": "kenney-rpg/belthandle1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/beltHandle1.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2767,
+      "bytes": 10820,
+      "sha256": "2ef665bd8b65dbe669f4560be38a6d8f04a162e618b15a49e3e71b58e558aab0"
+    },
+    {
+      "path": "kenney-rpg/belthandle2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/beltHandle2.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4766,
+      "bytes": 15410,
+      "sha256": "f3b692d5c83263c25bce779805b212dbab515d18a603c695fc6a1e8650cf5366"
+    },
+    {
+      "path": "kenney-rpg/bookclose.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/bookClose.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2306,
+      "bytes": 9292,
+      "sha256": "81e976532565f4372abd14e83d2684195fa548d0a28d345de221e56052454f32"
+    },
+    {
+      "path": "kenney-rpg/bookflip1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/bookFlip1.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7686,
+      "bytes": 18248,
+      "sha256": "fa81ac2fedc8c641661b87e349630a36c9800e795e0c800e029214efdbe26a7d"
+    },
+    {
+      "path": "kenney-rpg/bookflip2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/bookFlip2.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4304,
+      "bytes": 12393,
+      "sha256": "3409042acbfaebc24c1a6327dc073e36f9250841712e96c5040da566a97df73c"
+    },
+    {
+      "path": "kenney-rpg/bookflip3.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/bookFlip3.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2306,
+      "bytes": 9077,
+      "sha256": "c85db5dceb3f1df073e960630277eaa88a5afda0477c1ddd68dad707621767be"
+    },
+    {
+      "path": "kenney-rpg/bookopen.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/bookOpen.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.1537,
+      "bytes": 8273,
+      "sha256": "953390534377222bee89ac8cd9e60a58fdc037c71a4d7c18c43cd647c7f34ba8"
+    },
+    {
+      "path": "kenney-rpg/bookplace1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/bookPlace1.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2767,
+      "bytes": 9901,
+      "sha256": "26f3ce60fbde85b678b0ad7f6624d80535fe540d88232ad1e38e47a96662d977"
+    },
+    {
+      "path": "kenney-rpg/bookplace2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/bookPlace2.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3536,
+      "bytes": 11185,
+      "sha256": "831874e8fd142d4d0a03ff009f1f83966338a7878c0f6f38c613ae5b80dd731e"
+    },
+    {
+      "path": "kenney-rpg/bookplace3.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/bookPlace3.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2613,
+      "bytes": 9570,
+      "sha256": "b1afa711e1cabfe5b2c56e20e20e0f9d82142d067727447fa992ddc43dbdb06e"
+    },
+    {
+      "path": "kenney-rpg/chop.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/chop.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2402,
+      "bytes": 9370,
+      "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486"
+    },
+    {
+      "path": "kenney-rpg/cloth1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/cloth1.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.661,
+      "bytes": 16508,
+      "sha256": "ddb93a3671233f95da0e0b10367f082f7eb42fa6caaddcf776410aa8833c747d"
+    },
+    {
+      "path": "kenney-rpg/cloth2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/cloth2.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.4151,
+      "bytes": 11787,
+      "sha256": "8a7451193c38bc05483aec25dd193e163a15d44cf7fff04ac7912573231b0201"
+    },
+    {
+      "path": "kenney-rpg/cloth3.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/cloth3.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.4766,
+      "bytes": 12432,
+      "sha256": "a48632d17a4f1416541d261a32a31612e01267144c407fa3ecab3ff410f0085b"
+    },
+    {
+      "path": "kenney-rpg/cloth4.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/cloth4.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.3843,
+      "bytes": 11043,
+      "sha256": "e7ab9a6c4466dea874196c61f59bf1da05cfe58748f42fadd695d441a154a99b"
+    },
+    {
+      "path": "kenney-rpg/clothbelt.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/clothBelt.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.7225,
+      "bytes": 21491,
+      "sha256": "f29560a2aea95bbfeb643e1e8f56ec2b6f7e32f32ce4e140645a36db81de3253"
+    },
+    {
+      "path": "kenney-rpg/clothbelt2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/clothBelt2.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.7533,
+      "bytes": 20013,
+      "sha256": "d545b1d9f20e6188140aaf551a96f1e82fe0d15f7ca066fac8b065e1231e0038"
+    },
+    {
+      "path": "kenney-rpg/creak1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/creak1.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.661,
+      "bytes": 15761,
+      "sha256": "8a346186fd297254248cab8e8117060a52a5cf2a84f603153a762108550ea95e"
+    },
+    {
+      "path": "kenney-rpg/creak2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/creak2.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.8301,
+      "bytes": 19012,
+      "sha256": "8a990afdc03aebb91d528f5385e2f95582dbfa8e2c12c71098ab01be9142294a"
+    },
+    {
+      "path": "kenney-rpg/creak3.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/creak3.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3382,
+      "bytes": 10408,
+      "sha256": "f9638787f95004b9d2d06f8eff8e99d4e594c21b51947daf562856fbcec905d1"
+    },
+    {
+      "path": "kenney-rpg/doorclose_1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/doorClose_1.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.675,
+      "bytes": 18564,
+      "sha256": "834d29c60a8a8bfb50b158cdb6b7dfa8f02812a408a1ee9703d038dfab0b1aeb"
+    },
+    {
+      "path": "kenney-rpg/doorclose_2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/doorClose_2.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6125,
+      "bytes": 17598,
+      "sha256": "4aa4fe79836c53cd6d0cb0b22ddc33b9901429463ae1bb75131f072683f63f21"
+    },
+    {
+      "path": "kenney-rpg/doorclose_3.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/doorClose_3.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7139,
+      "bytes": 20889,
+      "sha256": "d0a2540e5e1639bc2fbeef34e76f28e9f9cb8a151736a0ac4c13859994328d0e"
+    },
+    {
+      "path": "kenney-rpg/doorclose_4.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/doorClose_4.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6034,
+      "bytes": 16902,
+      "sha256": "fd21c0e7a9d0317375d2561590f0770dd3380ee35507d064862cb44d6f71595b"
+    },
+    {
+      "path": "kenney-rpg/dooropen_1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/doorOpen_1.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.919,
+      "bytes": 22848,
+      "sha256": "4ab93bab96522d8eb109ff96dc57cb6765deb02448fe14c10472084be5bb2a0b"
+    },
+    {
+      "path": "kenney-rpg/dooropen_2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/doorOpen_2.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.4133,
+      "bytes": 30280,
+      "sha256": "68962fb0458c9bac59dec3adefa9849703c7c89d34712de03dd0075d095e79e9"
+    },
+    {
+      "path": "kenney-rpg/drawknife1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/drawKnife1.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.3997,
+      "bytes": 11134,
+      "sha256": "276403e72c3b71c47bc24db3083970c23f8e5551ffa78f436f83483c56f3f0bb"
+    },
+    {
+      "path": "kenney-rpg/drawknife2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/drawKnife2.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.4458,
+      "bytes": 12395,
+      "sha256": "d5df6a4130cbb016f97b4883769a418917b9629cb4c21717030b186e0c73281a"
+    },
+    {
+      "path": "kenney-rpg/drawknife3.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/drawKnife3.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.4766,
+      "bytes": 12726,
+      "sha256": "a11ae62fb1a628425769d11a9de394980ad8909c31f4c9a4316f226963e21caf"
+    },
+    {
+      "path": "kenney-rpg/dropleather.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/dropLeather.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.4151,
+      "bytes": 11695,
+      "sha256": "097e1d3b74949b0145fda0519d40b7e0773ab82ec4858727f95be830927e1a45"
+    },
+    {
+      "path": "kenney-rpg/footstep00.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep00.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.2489,
+      "bytes": 9475,
+      "sha256": "6fe61ef1fc3bcf0e253bf2eb64759db6cb69e2fe452f4d88cc597ecf78a3d601"
+    },
+    {
+      "path": "kenney-rpg/footstep01.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep01.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.2825,
+      "bytes": 9900,
+      "sha256": "313472dba31fd0c855376069fa368bb5a198c27251cc8398ef464578b7047a4c"
+    },
+    {
+      "path": "kenney-rpg/footstep02.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep02.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.2421,
+      "bytes": 9528,
+      "sha256": "2d9575b7dead6e1217ca113991fc5229e9b6d998ea0726ebbb277e7398ab888f"
+    },
+    {
+      "path": "kenney-rpg/footstep03.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep03.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.269,
+      "bytes": 10559,
+      "sha256": "a86756b9af9f370455ab47844239bb07fd1bee7a113068c91f0fcd9b72703fae"
+    },
+    {
+      "path": "kenney-rpg/footstep04.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep04.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.3228,
+      "bytes": 11303,
+      "sha256": "fd264d72a7cd622b82abde202f4ed09fa7de95d34c36473ee938ce66cdf39830"
+    },
+    {
+      "path": "kenney-rpg/footstep05.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep05.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.2758,
+      "bytes": 10288,
+      "sha256": "817957e1f95d97fd36870064c41673895575cde17bccb245f50364c86ed10198"
+    },
+    {
+      "path": "kenney-rpg/footstep06.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep06.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.2421,
+      "bytes": 9885,
+      "sha256": "6cabfe7ae95d227a84066c6e17014ac31cc7c89b14ef51d7877e98352d4a64fb"
+    },
+    {
+      "path": "kenney-rpg/footstep07.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep07.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.2556,
+      "bytes": 10264,
+      "sha256": "42924cdbf998d5b3db180a339fd74afc94c570d594a536687e337ef1bdfdb346"
+    },
+    {
+      "path": "kenney-rpg/footstep08.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep08.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.2556,
+      "bytes": 9242,
+      "sha256": "668f14dc1254d0d0f33025e9c7dbcdf2c2f00462ed0e07fb8f099c1d711c1337"
+    },
+    {
+      "path": "kenney-rpg/footstep09.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/footstep09.ogg",
+      "roles": [
+        "step"
+      ],
+      "seconds": 0.2152,
+      "bytes": 9356,
+      "sha256": "9324ebb9b2c5bcd078dcb523c6518d38a9f34081069d511602c2efb14ce06ce2"
+    },
+    {
+      "path": "kenney-rpg/handlecoins.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/handleCoins.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.8455,
+      "bytes": 25394,
+      "sha256": "8a91f969e932df709df80ee124d86a51389eed9b67f22e5e716bc2bbf60d8dab"
+    },
+    {
+      "path": "kenney-rpg/handlecoins2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/handleCoins2.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3382,
+      "bytes": 13094,
+      "sha256": "4b857968d64f9ac9336a10ffac6694d7547e1f01566ad6857b30bc8db3ee6c32"
+    },
+    {
+      "path": "kenney-rpg/handlesmallleather.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/handleSmallLeather.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.3382,
+      "bytes": 10492,
+      "sha256": "ae3cbf695aa0a8b98b5a80a835be5a3ccbd5446a24db2235cd4c3cd6fc92ed96"
+    },
+    {
+      "path": "kenney-rpg/handlesmallleather2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/handleSmallLeather2.ogg",
+      "roles": [
+        "cloth"
+      ],
+      "seconds": 0.3075,
+      "bytes": 10028,
+      "sha256": "a66f6db5918ad016c28a9f2768f127a7f39b5fa04481e5a3b4e78ebe2a1c282d"
+    },
+    {
+      "path": "kenney-rpg/knifeslice.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/knifeSlice.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.5995,
+      "bytes": 15532,
+      "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f"
+    },
+    {
+      "path": "kenney-rpg/knifeslice2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/knifeSlice2.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.5688,
+      "bytes": 15099,
+      "sha256": "6c2064d0ef988d1ec3d56868e823ea8823a5cac00f2742560052633529407def"
+    },
+    {
+      "path": "kenney-rpg/metalclick.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/metalClick.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.4458,
+      "bytes": 13615,
+      "sha256": "9851a69d0c613e13bceef08060ecc4148f098ef487927cbebe270d642398a3b3"
+    },
+    {
+      "path": "kenney-rpg/metallatch.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/metalLatch.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.2613,
+      "bytes": 10208,
+      "sha256": "ba9ba60b172b3ebc131a940f25793cd2e207aca7af73dc80d637277f060f1708"
+    },
+    {
+      "path": "kenney-rpg/metalpot1.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/metalPot1.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 1.4605,
+      "bytes": 31619,
+      "sha256": "159def979e8e386c2c539f5e99cc30a080eb2dcb6c911fa2e4ccc0785b2522fd"
+    },
+    {
+      "path": "kenney-rpg/metalpot2.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/metalPot2.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.9378,
+      "bytes": 22471,
+      "sha256": "8e1f820d217d380fde10e969d109db34303e3f4d11c3951926eddef813d04ae2"
+    },
+    {
+      "path": "kenney-rpg/metalpot3.ogg",
+      "pack": "kenney-rpg",
+      "original_member": "OGG/metalPot3.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.907,
+      "bytes": 23142,
+      "sha256": "d306e5b848f6843332d0ca19f8f7dfe5796aeb56d8273902b085df463273f1dc"
+    },
+    {
+      "path": "reemax/alchemist1.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/alchemist1.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 6.2057,
+      "bytes": 547390,
+      "sha256": "b8dda0ee9063446833842eff7ecda29a0ca2c9cb5258434164d107f9134ce111"
+    },
+    {
+      "path": "reemax/alchemist2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/alchemist2.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 5.9154,
+      "bytes": 521784,
+      "sha256": "12be65e325744ca52c7be8faddcf1b44be31f8ad8b46601cce9689d4cda6b582"
+    },
+    {
+      "path": "reemax/animated-object1.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/monsters/animated-object1.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 2.0028,
+      "bytes": 176688,
+      "sha256": "7bb4494a65e00b46621710f3862b2c05a40b1e52062f5f5a2a09b43e29bce9e3"
+    },
+    {
+      "path": "reemax/animated-object2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/monsters/animated-object2.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.4747,
+      "bytes": 130112,
+      "sha256": "2dce8a4e4ec11c5e98de2694581d122cb78e1a3c77a1eb657e82d9bdff486af7"
+    },
+    {
+      "path": "reemax/birds1.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/birds1.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 5.1389,
+      "bytes": 453292,
+      "sha256": "7206c3a0878280d03ca5f2518de9458ffaf6c74cec7e7ded4e509ca5d08940d0"
+    },
+    {
+      "path": "reemax/birds2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/birds2.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 2.5822,
+      "bytes": 227798,
+      "sha256": "fd4a5f1d37143baa3686f8e8b791ffe3446e1821632ab38ae062c43f54c2197e"
+    },
+    {
+      "path": "reemax/birds3.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/birds3.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 2.6354,
+      "bytes": 232490,
+      "sha256": "8a13fdb19e7ece6697eeb6f0d45d3778dff20b5f5bc73ee53ab035cee46e5026"
+    },
+    {
+      "path": "reemax/birds4.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/birds4.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 4.1885,
+      "bytes": 369470,
+      "sha256": "9202d8c13c2e477311d8db8221d9e6650a3bfd092608914403c5128b1e68959c"
+    },
+    {
+      "path": "reemax/bow.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/combat/bow.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.02,
+      "bytes": 90012,
+      "sha256": "d620c9d49ed7e1eb2d69c3dce7b440ce7fed46d7e8e7fd925f641af0e7322f85"
+    },
+    {
+      "path": "reemax/brain-monster.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/monsters/brain-monster.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.7599,
+      "bytes": 155264,
+      "sha256": "d2ad0a31cbfef06bcd467177e4d686df43cfa3c268249e2b44a9fc8ef20d84bf"
+    },
+    {
+      "path": "reemax/brain-monster2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/monsters/brain-monster2.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 2.3485,
+      "bytes": 207182,
+      "sha256": "309ccc1dbcccf033806f0bb12c04520a666b76ae5c69ff5c4692c100a5641cd6"
+    },
+    {
+      "path": "reemax/bubbles.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/bubbles.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 3.7907,
+      "bytes": 334380,
+      "sha256": "aeb144704f3ae988e4be82586d062d54484425ed9dacda4d6a6472516b885032"
+    },
+    {
+      "path": "reemax/build1.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/build1.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 3.9242,
+      "bytes": 346156,
+      "sha256": "7dc4b489b69c80f8a5afe4819f366cfb6a9878ae468080362dc6bfdb2dbae5f0"
+    },
+    {
+      "path": "reemax/build2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/build2.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 4.7549,
+      "bytes": 419422,
+      "sha256": "eda3baa656c1b9817beb6a5b2ddd566331d009d641744dc1c3eb12df823230ce"
+    },
+    {
+      "path": "reemax/clock.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/clock.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 3.2607,
+      "bytes": 287640,
+      "sha256": "893ab08710ca5e01ce4ad7eaf5e9c354ceab6250776244eaedc1061281526678"
+    },
+    {
+      "path": "reemax/cricket1.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/cricket1.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 0.7505,
+      "bytes": 66234,
+      "sha256": "a358108d47f47fa4d44829cadf7f949c43df20c5b1d1b8c4b0fd621f782241f2"
+    },
+    {
+      "path": "reemax/cricket2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/cricket2.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 0.9753,
+      "bytes": 86064,
+      "sha256": "80ad2c5a92e1187ddd280d49f96b52af36b2b546488a19b04d39e3b4e39a992c"
+    },
+    {
+      "path": "reemax/cursespell.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/cursespell.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 1.8741,
+      "bytes": 165336,
+      "sha256": "cfb65569e0fd64980b3dccd947ec34786d8f0885281731433e87e4835f983b54"
+    },
+    {
+      "path": "reemax/darkness.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/darkness.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 1.0867,
+      "bytes": 95888,
+      "sha256": "8272356b92a9fdab4d27b439d15a37cce73c64c36857420c254cb62b52ceb744"
+    },
+    {
+      "path": "reemax/dooropen.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/inventory/dooropen.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.4629,
+      "bytes": 129068,
+      "sha256": "3a72f2760087a105965c207a6ddb929e833327e65c0abdcd35726bb200736f4a"
+    },
+    {
+      "path": "reemax/eating.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/inventory/eating.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 2.5327,
+      "bytes": 223426,
+      "sha256": "9e8ff14ad9ddd8779ca63c598702355acd72bc8205dd6ee0432c5539ea21b3f9"
+    },
+    {
+      "path": "reemax/fireplace.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/fireplace.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 4.0815,
+      "bytes": 360036,
+      "sha256": "fc8b8556f719513dab1ee733ba9f181fb079005c5ccb34514f6ae6a2971788a9"
+    },
+    {
+      "path": "reemax/flames.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/flames.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 0.8591,
+      "bytes": 75820,
+      "sha256": "c2c8ae4bd820955ca916137e075903ef787f48ac5f0e371dacaed55f6caac31b"
+    },
+    {
+      "path": "reemax/fountain.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/fountain.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 2.9258,
+      "bytes": 258102,
+      "sha256": "7a45ae45da63e4cc133ad05734b6a68995aa46ae8b504998ed8ef638bf46bd94"
+    },
+    {
+      "path": "reemax/frost.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/frost.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 1.876,
+      "bytes": 165510,
+      "sha256": "82d0406e9f7c4a363a14389d50ae96046a2f75cef43d73d51a4811ba6e131d0a"
+    },
+    {
+      "path": "reemax/giant-bee.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/monsters/giant-bee.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.818,
+      "bytes": 160388,
+      "sha256": "20c31c6525b22b8298f8566d3f6c404220b01f9a9e3df64fb9348266b9a9c59f"
+    },
+    {
+      "path": "reemax/headwear.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/inventory/headwear.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.8979,
+      "bytes": 167436,
+      "sha256": "29d28730144ba0f4c6b98fd50669037b7518fdc3a44ea8b3d7afde9c8b7c6e7a"
+    },
+    {
+      "path": "reemax/hit.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/combat/hit.wav",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.8013,
+      "bytes": 76964,
+      "sha256": "00d70b9d995dfe2b54fc05359f019b8bc4df49c64beb16a426eafc496f7109d8"
+    },
+    {
+      "path": "reemax/horse.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/horse.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.6902,
+      "bytes": 149120,
+      "sha256": "1ee9e1769823a705a4d82e89cb70622a009be14c63854f9fbe5389a3afebf359"
+    },
+    {
+      "path": "reemax/levelup.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/levelup.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 3.1347,
+      "bytes": 553004,
+      "sha256": "d7cd7948eeffeb70485eda6683a0134fbb2bd9a24371b99f266fd9929a8824ed"
+    },
+    {
+      "path": "reemax/lockeddoor.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/inventory/lockeddoor.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.4815,
+      "bytes": 130710,
+      "sha256": "06ea78d1c852eebc8a7d04b87464f4de8adf7a5e502eb85ac9c2868b925643fe"
+    },
+    {
+      "path": "reemax/missing_arrow.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/combat/missing_arrow.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.9597,
+      "bytes": 84692,
+      "sha256": "b3015e6649c7947eb7052fc052c4ef55b38c65f21c13475b5e786b2e88f90b0c"
+    },
+    {
+      "path": "reemax/picklock-fail.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/inventory/picklock-fail.wav",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 3.5277,
+      "bytes": 311188,
+      "sha256": "c4cde3ec9cabb45b38588f03e2f1ede24eb52fe8626f474ab9e97f6802df4673"
+    },
+    {
+      "path": "reemax/picklock.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/inventory/picklock.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 2.8328,
+      "bytes": 249898,
+      "sha256": "6c989c484e2e0fbe8b6ebaf8a1dfeb299593ee2e80409f2352059e0faef40d15"
+    },
+    {
+      "path": "reemax/raven.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/raven.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.4839,
+      "bytes": 130924,
+      "sha256": "67beddb5b2cf77662ea72ba23b3007b21f8af612401c7d65c82f6c000805cf11"
+    },
+    {
+      "path": "reemax/raven2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/raven2.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6314,
+      "bytes": 55736,
+      "sha256": "e378a5321ff0e3ad0bf7861dec6db3e9b7a2af0ac6eb4a60d6e7bb64a56119fa"
+    },
+    {
+      "path": "reemax/scroll.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/inventory/scroll.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 2.1696,
+      "bytes": 191400,
+      "sha256": "5a00c052885179f7f4858b65f9f11a2cd3d9d2a5cc75e235d1c434db9a4d2dd2"
+    },
+    {
+      "path": "reemax/seagull1.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/seagull1.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.9985,
+      "bytes": 88116,
+      "sha256": "c3180450827c8eb6d2ffb2d140774c59551846a1c090a5ebed1169429e54fb85"
+    },
+    {
+      "path": "reemax/seagull2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/seagull2.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.851,
+      "bytes": 75104,
+      "sha256": "d820a659e3d713d5548512942dba70625899b4869858e063a7aa819dc32812e5"
+    },
+    {
+      "path": "reemax/shock.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/shock.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 1.9217,
+      "bytes": 169534,
+      "sha256": "804d6a4fef13b2edc0b16e57cf8c3718edbea4f511dcfd9ecccf6d87c07fbb4a"
+    },
+    {
+      "path": "reemax/smite.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/smite.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 1.5563,
+      "bytes": 137310,
+      "sha256": "6d1331aa92e66107e612c9b2574ebe294f179b88a1fa7586152f119f66d20888"
+    },
+    {
+      "path": "reemax/smith1.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/smith1.wav",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 3.0547,
+      "bytes": 269466,
+      "sha256": "020c0a70d5f4aacb212cc233ce7be4f7efd317eb5e4ac86a2bab6f284c82e2f9"
+    },
+    {
+      "path": "reemax/smith2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/smith2.wav",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 3.1086,
+      "bytes": 274222,
+      "sha256": "0c2d06de1bd62ca40857afb258d5b1440d966537292600ed58f50b01b859b1eb"
+    },
+    {
+      "path": "reemax/stream.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/stream.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 2.9943,
+      "bytes": 264142,
+      "sha256": "36be241dea7a61194eaabdeb7d25efae71b95b94bca89390b6145420ece9d66b"
+    },
+    {
+      "path": "reemax/swing.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/combat/swing.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3986,
+      "bytes": 38306,
+      "sha256": "9428987cbed3903cfbaeb187ec2c57cb2d49ac382afa3eb24cb9f8a93e13eb65"
+    },
+    {
+      "path": "reemax/teleport.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/teleport.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 2.2095,
+      "bytes": 194926,
+      "sha256": "753eaea4e6d7b4a32b8105cf48424ed2d1eedc2ccad3097cf5df7d5a06185e86"
+    },
+    {
+      "path": "reemax/water-wave1.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/water-wave1.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 3.2473,
+      "bytes": 286454,
+      "sha256": "64cd088713c74b1554e8b60abb51ed031c5d5d6cd6866ddf0fc29b251da88f57"
+    },
+    {
+      "path": "reemax/water-wave2.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/water-wave2.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 2.3546,
+      "bytes": 207716,
+      "sha256": "0d35aa909fbe8c8447b1df90716bd8c398d67d9256cd0ce6eb710a474a340430"
+    },
+    {
+      "path": "reemax/water-wave3.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/water-wave3.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 2.0198,
+      "bytes": 178190,
+      "sha256": "7e487d108d2d02306191f79c0563aa8818613cf0ef1cfdfd7f153bb752a250e3"
+    },
+    {
+      "path": "reemax/water-wave4.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/Envinroment/water-wave4.wav",
+      "roles": [
+        "ambience"
+      ],
+      "seconds": 1.75,
+      "bytes": 154394,
+      "sha256": "21b003285950ab868be507fcf89ab9b9f773e480e88390a6e151e6c81aa7251a"
+    },
+    {
+      "path": "reemax/waterspell.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/spells/waterspell.wav",
+      "roles": [
+        "magic"
+      ],
+      "seconds": 1.0181,
+      "bytes": 97780,
+      "sha256": "7b4724bf0abcf6d36f6a3225658f251303af8b4f83ec306ac9c21d41bf65c9de"
+    },
+    {
+      "path": "reemax/witch.wav",
+      "pack": "reemax",
+      "original_member": "soundpack/monsters/witch.wav",
+      "roles": [
+        "library"
+      ],
+      "seconds": 3.2152,
+      "bytes": 283624,
+      "sha256": "b053a8a8fc7472571f3edc5a119f59a7b27eee31503f1415c9c94fd1e214ee67"
+    },
+    {
+      "path": "rubberduck/bell_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "bell_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.2996,
+      "bytes": 38999,
+      "sha256": "b29cf8f3885eb2a266a16455227288dd3e004ea0414d2823b1a8677915f862d1"
+    },
+    {
+      "path": "rubberduck/bell_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "bell_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.531,
+      "bytes": 18962,
+      "sha256": "ea47ae29d3fe87c82414881084cf5dfa4a0a43c6def7437fcafbc21ffbf3ec72"
+    },
+    {
+      "path": "rubberduck/bell_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "bell_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.7834,
+      "bytes": 47656,
+      "sha256": "9440896c5ffbc85d045b88953057d12019ddbf052f3694615216d83161a9e2d9"
+    },
+    {
+      "path": "rubberduck/dishes_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "dishes_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7937,
+      "bytes": 35324,
+      "sha256": "9c37a0fd53d0e0c6349df181973a4c7deab40fc37c27e291dfc54830faa1e42c"
+    },
+    {
+      "path": "rubberduck/dishes_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "dishes_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6115,
+      "bytes": 28322,
+      "sha256": "e78a817166e589e437b4a0e43d1fe382f290e1dafe8893921192bb8423f58346"
+    },
+    {
+      "path": "rubberduck/dishes_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "dishes_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7286,
+      "bytes": 33915,
+      "sha256": "f81cb8ecac99890d166f5700d4bd447539c9988f96c481f4dd1cd651f55017e9"
+    },
+    {
+      "path": "rubberduck/dishes_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "dishes_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6115,
+      "bytes": 27675,
+      "sha256": "d8513896043521f0cecdc624028de7bb56205390cd2e003a2814b01f4dea53fe"
+    },
+    {
+      "path": "rubberduck/door_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "door_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 2.7805,
+      "bytes": 110059,
+      "sha256": "a1a7fd61ccd03dd58151f5429d6447ad80c2f31c3e357c4756609a0c6c945391"
+    },
+    {
+      "path": "rubberduck/door_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "door_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 2.6431,
+      "bytes": 93578,
+      "sha256": "89c12f714e596cd14498896f3afc02f14dea5707ded94472d98b4e71a041b9d3"
+    },
+    {
+      "path": "rubberduck/door_close_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "door_close_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4973,
+      "bytes": 24225,
+      "sha256": "9c779ae637542e5b9cdfdd62a93e611e116e60205ef68b5b244aaf69fbfaeba8"
+    },
+    {
+      "path": "rubberduck/door_close_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "door_close_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.8589,
+      "bytes": 38319,
+      "sha256": "3f4ce43f7a676d8907258908c90e88caecffd4526fce43e40df6726bf67ed91b"
+    },
+    {
+      "path": "rubberduck/door_close_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "door_close_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4243,
+      "bytes": 20918,
+      "sha256": "36f3e2337d7e606c431049f12704f42b9f2582a5b9149b7f682fcd2ee42fe4b4"
+    },
+    {
+      "path": "rubberduck/door_close_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "door_close_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5372,
+      "bytes": 24912,
+      "sha256": "db9247416558f6758aef358342ae5f96eb2be6ad3b9e39a230e7c46174ed733a"
+    },
+    {
+      "path": "rubberduck/door_open.ogg",
+      "pack": "rubberduck",
+      "original_member": "door_open.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.452,
+      "bytes": 18227,
+      "sha256": "62b42cdf0d8b25ef80c0f3bc815aa65977b78b20225481461ea134798172f59d"
+    },
+    {
+      "path": "rubberduck/explosion.ogg",
+      "pack": "rubberduck",
+      "original_member": "explosion.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5617,
+      "bytes": 25549,
+      "sha256": "f31e12359b96b5e4d43edbcd533630b32421e55bc0b08aec4520d2ed45cd1a93"
+    },
+    {
+      "path": "rubberduck/glass_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "glass_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3898,
+      "bytes": 18701,
+      "sha256": "1a767c588055d9db08b548fbe32e0fb5ef9d998318fda269973e31f2d459c431"
+    },
+    {
+      "path": "rubberduck/glass_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "glass_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3662,
+      "bytes": 17502,
+      "sha256": "f93e91479793e618fabd6a1607e3ce6a382a0ccdba09d82cd5e209980feed4d5"
+    },
+    {
+      "path": "rubberduck/glass_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "glass_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4138,
+      "bytes": 20324,
+      "sha256": "b35c3ac4cc7d665bed2a37f54fce4528c7a048daf46c1e4db0a371092bf333e8"
+    },
+    {
+      "path": "rubberduck/glass_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "glass_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.9563,
+      "bytes": 37277,
+      "sha256": "4bd640a2bd50919f78076b4f204a63dabf76915e74e9e6e8457444a40fee737f"
+    },
+    {
+      "path": "rubberduck/glass_05.ogg",
+      "pack": "rubberduck",
+      "original_member": "glass_05.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.0318,
+      "bytes": 39108,
+      "sha256": "6eebcedf7d0a084e9c40c3420591acef9c75a678cd03266e2c51e94707c694d9"
+    },
+    {
+      "path": "rubberduck/gong_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "gong_01.ogg",
+      "roles": [
+        "gong"
+      ],
+      "seconds": 1.4243,
+      "bytes": 55320,
+      "sha256": "4780a38e91688b59899b3679cf3534b4b75654b45a177af9d9fb681c447f7f9a"
+    },
+    {
+      "path": "rubberduck/gong_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "gong_02.ogg",
+      "roles": [
+        "gong"
+      ],
+      "seconds": 1.193,
+      "bytes": 46301,
+      "sha256": "eb53bd74d92ed2422568ed5770615b177b0a4d281f55959e6aa263d756412524"
+    },
+    {
+      "path": "rubberduck/hit_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "hit_01.ogg",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.2655,
+      "bytes": 14762,
+      "sha256": "fee785537678a33d150310e8ae75eeaa439b0e1e9aa55aef19651d12013a067f"
+    },
+    {
+      "path": "rubberduck/hit_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "hit_02.ogg",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.3274,
+      "bytes": 17176,
+      "sha256": "22f2bfcfb8e211ea19b0af0adc1ae7df7bce137a7a159303840f9b95992d5d61"
+    },
+    {
+      "path": "rubberduck/hit_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "hit_03.ogg",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.4265,
+      "bytes": 20643,
+      "sha256": "c8948294e7885ada74bcab6efb6c60613b74241cc58eacd18e81aa6bd33449b8"
+    },
+    {
+      "path": "rubberduck/hit_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "hit_04.ogg",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.4514,
+      "bytes": 22089,
+      "sha256": "8b3001d958d87d386b70288075b4025c751798ab0a4b12de7675da79096c51ea"
+    },
+    {
+      "path": "rubberduck/key_open_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "key_open_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4316,
+      "bytes": 22976,
+      "sha256": "47f5317c0e76cb7e5873e24e9a4a6596e06454b7a278c103b3e07ab902001497"
+    },
+    {
+      "path": "rubberduck/key_open_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "key_open_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3369,
+      "bytes": 18092,
+      "sha256": "d1bdc1f001837e370902bf332bf3c08eef16bb9356d0c41e8ea1670fca76fa72"
+    },
+    {
+      "path": "rubberduck/machine_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "machine_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5537,
+      "bytes": 25914,
+      "sha256": "9b4ee1e0737a99c63b1ada16766f22231484de244a5deb53986e93957634eff6"
+    },
+    {
+      "path": "rubberduck/machine_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "machine_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5264,
+      "bytes": 24450,
+      "sha256": "247891c065b1c487571d7edc9759c4c2394649c8a919a4e525346bc9f376603b"
+    },
+    {
+      "path": "rubberduck/machine_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "machine_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4623,
+      "bytes": 22359,
+      "sha256": "41534a39fc6187eb696a851ad0cac5495cafc964eb5195050102fe55b02cf377"
+    },
+    {
+      "path": "rubberduck/metal_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6067,
+      "bytes": 27067,
+      "sha256": "f638423b1c67c9aeb0db9410b968ca1a89de728f3117f1bdd35a4fc7be4130ed"
+    },
+    {
+      "path": "rubberduck/metal_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2865,
+      "bytes": 15991,
+      "sha256": "545c2d698e72e1a3f0f22407fc0567a1f1041d9dbeff528bef0947284b45fdf2"
+    },
+    {
+      "path": "rubberduck/metal_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3496,
+      "bytes": 17804,
+      "sha256": "35ec56e5136e7091f36470c3e502e714819c9ff843baff0910b095571459f274"
+    },
+    {
+      "path": "rubberduck/metal_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.0026,
+      "bytes": 33808,
+      "sha256": "e5ac67a63335d849ffbc4a02fa60ceede0747e7854ebc3554c745b2d52f652cd"
+    },
+    {
+      "path": "rubberduck/metal_05.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_05.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.8366,
+      "bytes": 34713,
+      "sha256": "b00d199e024b2d5f336bb3fee7ed2f890770caca739a497cb1bdc517119ea380"
+    },
+    {
+      "path": "rubberduck/metal_06.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_06.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6786,
+      "bytes": 29683,
+      "sha256": "5409b5a3a21e800b9dbfafe1ab0dfb219a53eca2a0654fa932ff04b4b5d4371b"
+    },
+    {
+      "path": "rubberduck/metal_07.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_07.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7361,
+      "bytes": 30116,
+      "sha256": "16b6d8272f13ee84b40cb9e0863d412fcbf88e1ce46a5c59691eb53e18ed7d17"
+    },
+    {
+      "path": "rubberduck/metal_08.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_08.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.8342,
+      "bytes": 34506,
+      "sha256": "e563b1e5b137484250d70b800d2dab329dab601532f5aab9eef6db659d128a84"
+    },
+    {
+      "path": "rubberduck/metal_09.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_09.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6674,
+      "bytes": 29385,
+      "sha256": "0ac29c1f345c41ee6880876ccf4f69c66d1043b11d6c2f20cff49e78ae5d583b"
+    },
+    {
+      "path": "rubberduck/metal_10.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_10.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7272,
+      "bytes": 31011,
+      "sha256": "b11b6242c609bd61f3286c76ef9e2045f7323fa8d0c771309dd9409a6be59de5"
+    },
+    {
+      "path": "rubberduck/metal_11.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_11.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4154,
+      "bytes": 18922,
+      "sha256": "8f52c3a878e87ea2abb8f7a9fba90d0ec32034393661ddf87ba2b2b086024195"
+    },
+    {
+      "path": "rubberduck/metal_12.ogg",
+      "pack": "rubberduck",
+      "original_member": "metal_12.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.2317,
+      "bytes": 50650,
+      "sha256": "ec09cebdd44a49ab1b744e86b7f881bbfb16a0ebb79e36b9a1ae3bf9a1612366"
+    },
+    {
+      "path": "rubberduck/microwave_door_close.ogg",
+      "pack": "rubberduck",
+      "original_member": "microwave_door_close.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7246,
+      "bytes": 13194,
+      "sha256": "5bd10f6deec1cdf6eff3531370b611454a0c9bba266d9531cbbf7c5fa4970ac0"
+    },
+    {
+      "path": "rubberduck/microwave_door_open.ogg",
+      "pack": "rubberduck",
+      "original_member": "microwave_door_open.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7473,
+      "bytes": 14881,
+      "sha256": "30dab76dc8bbbd770840594ecc826e0e1cc8574ea84c2e3cb2891bf48c54a0b6"
+    },
+    {
+      "path": "rubberduck/noise_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "noise_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4116,
+      "bytes": 20473,
+      "sha256": "dd65899a487e2d307f86e7e5602f63b4cc2e2f77e6414b11ca84fca27ffdf10d"
+    },
+    {
+      "path": "rubberduck/noise_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "noise_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5078,
+      "bytes": 29861,
+      "sha256": "65c3fc73139f56af481a54082fefb10b671b1881dd5e1ea1ecfdc20b84f7f795"
+    },
+    {
+      "path": "rubberduck/other_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "other_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.8053,
+      "bytes": 38052,
+      "sha256": "1b44e4787941ce231234b2dc4f04f42ddd6801f2113bd9f20cdae8cdfdaa48a9"
+    },
+    {
+      "path": "rubberduck/other_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "other_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3064,
+      "bytes": 19097,
+      "sha256": "2b27f4431ab43b131c6a4edb5249c5052e0aeeeec1a9adf465ffa82354992217"
+    },
+    {
+      "path": "rubberduck/other_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "other_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5232,
+      "bytes": 22779,
+      "sha256": "23f9a010799bf9ae34669cb6b3869220dfe935e04922b4a58c1ccf3ded9da2fe"
+    },
+    {
+      "path": "rubberduck/other_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "other_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3063,
+      "bytes": 15800,
+      "sha256": "00590fb76ac21cd50bd7ce6f744713d52bbd3f3ed808b205220ad90ea3d8fe73"
+    },
+    {
+      "path": "rubberduck/other_05.ogg",
+      "pack": "rubberduck",
+      "original_member": "other_05.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4374,
+      "bytes": 22177,
+      "sha256": "5b5d4b95fb720ee9e10666067299f5ea83e895995b0f2e694b7d3ebfa4ff1f8f"
+    },
+    {
+      "path": "rubberduck/other_06.ogg",
+      "pack": "rubberduck",
+      "original_member": "other_06.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2343,
+      "bytes": 13086,
+      "sha256": "2468a1635460a2da0ed7b0d91417f787f925b26d900042ce289ebcebad7ec652"
+    },
+    {
+      "path": "rubberduck/other_07.ogg",
+      "pack": "rubberduck",
+      "original_member": "other_07.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.507,
+      "bytes": 23925,
+      "sha256": "223c0bdc95b3c0317633ce3e924b168c5ceed233e2310b523b0f2f22c6ea8022"
+    },
+    {
+      "path": "rubberduck/paper_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "paper_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.421,
+      "bytes": 25529,
+      "sha256": "b2b2b55e44761c7a45283bce0196f41f72207180fb08c970d7dcf93b705d280c"
+    },
+    {
+      "path": "rubberduck/paper_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "paper_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5478,
+      "bytes": 27205,
+      "sha256": "4d0c68b367bd3fbdf9817e764908e5524b2cad6536eb0911fc74f6ab4f60c50a"
+    },
+    {
+      "path": "rubberduck/paper_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "paper_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5496,
+      "bytes": 29838,
+      "sha256": "90147dde68b9e2082404f439165bbcb6f7c2364e88e9373d1cd1f7446a37f7b2"
+    },
+    {
+      "path": "rubberduck/paper_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "paper_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6085,
+      "bytes": 32322,
+      "sha256": "afae7236bce275fad555922cc8578882eb0c0b5d822be0a9180c9efdadf4a770"
+    },
+    {
+      "path": "rubberduck/plop_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "plop_01.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.2999,
+      "bytes": 14327,
+      "sha256": "bd996051cd5de630329ba4b026d52e9452e34a54c40e87e3fbdede68c88ec185"
+    },
+    {
+      "path": "rubberduck/plop_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "plop_02.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.359,
+      "bytes": 17177,
+      "sha256": "b4cbe7e0c49ad1caf2dc02dc218897bdf9b5bce2e5d11b3b87861dd5269c1749"
+    },
+    {
+      "path": "rubberduck/pot_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "pot_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4057,
+      "bytes": 16370,
+      "sha256": "5ceca8a2a860e8c8c0e96f74714b4b4f66a562e76353fdbf62bc94868e797778"
+    },
+    {
+      "path": "rubberduck/pot_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "pot_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6292,
+      "bytes": 27874,
+      "sha256": "d91aaf0c5f98e8c5380a8c28085d1f77ecdfba0a7307879abd72faaebefa3e94"
+    },
+    {
+      "path": "rubberduck/shot_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "shot_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7518,
+      "bytes": 27125,
+      "sha256": "f293bc079a1859ba3d7e7f200c6d4a555543010eb7f5a33f561b064621819014"
+    },
+    {
+      "path": "rubberduck/shot_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "shot_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3251,
+      "bytes": 16520,
+      "sha256": "4ff784ce514c3067542316c0071acd7d7cbce305f32525ea9a4e43cb72df3eaf"
+    },
+    {
+      "path": "rubberduck/slam_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "slam_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4738,
+      "bytes": 24469,
+      "sha256": "30aad7b563efd45dbd652247c1c45a809a4f0cac3f7ea13e68893104431c5dca"
+    },
+    {
+      "path": "rubberduck/slam_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "slam_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6366,
+      "bytes": 28190,
+      "sha256": "a81f7be947b01821b9170df068f0dd4af63fb8ee695b4043cfaf1a31fcf5c929"
+    },
+    {
+      "path": "rubberduck/slam_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "slam_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5632,
+      "bytes": 27735,
+      "sha256": "55ffcee85bae3555425a51b828891b6621fe1cbe792bf41e61f66a39b97345f0"
+    },
+    {
+      "path": "rubberduck/slam_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "slam_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3023,
+      "bytes": 16551,
+      "sha256": "2bb8a5ddbe612ca930f449c05c60c0f80af023f497e9aef4af1ba5303fca30fd"
+    },
+    {
+      "path": "rubberduck/slam_05.ogg",
+      "pack": "rubberduck",
+      "original_member": "slam_05.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.3593,
+      "bytes": 18245,
+      "sha256": "3b796f84c86ee1c2607841831345804f27f1af2537cd1fbefa37d568208e1a1d"
+    },
+    {
+      "path": "rubberduck/slam_06.ogg",
+      "pack": "rubberduck",
+      "original_member": "slam_06.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4473,
+      "bytes": 23331,
+      "sha256": "46852b9233249ea9c146f8f49780ab0cb585d6d509f56f4ab3ca46fd6f8648ed"
+    },
+    {
+      "path": "rubberduck/slam_07.ogg",
+      "pack": "rubberduck",
+      "original_member": "slam_07.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6717,
+      "bytes": 30270,
+      "sha256": "8e263749ef16492768db136acf87ee533d2472a85dda5f8898316d48b6785a94"
+    },
+    {
+      "path": "rubberduck/splash_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "splash_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7391,
+      "bytes": 27767,
+      "sha256": "8d48e8da680fbdfd3c885aa2f69d8e83ad16717bae43d178861d7af08d142849"
+    },
+    {
+      "path": "rubberduck/splash_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "splash_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6488,
+      "bytes": 29916,
+      "sha256": "e515b7da00b2a268263824dbea9b7bc0c2e972fbd189fe3c02576d2e29af3aa5"
+    },
+    {
+      "path": "rubberduck/spring_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_01.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 1.3005,
+      "bytes": 51221,
+      "sha256": "d672b3d444685f29dab4229c2d09bb5f59e0f31e92ceac8773e24beddf506155"
+    },
+    {
+      "path": "rubberduck/spring_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_02.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 1.3135,
+      "bytes": 68466,
+      "sha256": "024b00be17500bc7d272089f95e4ce615c1bde6c6680926f61ea44a1e425fe58"
+    },
+    {
+      "path": "rubberduck/spring_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_03.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.497,
+      "bytes": 26826,
+      "sha256": "f05277b7af3301cc9eb4d76ab3751235cd60b42205f0763f06036cd90bdbaadf"
+    },
+    {
+      "path": "rubberduck/spring_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_04.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.5551,
+      "bytes": 26848,
+      "sha256": "48f679060be3538232d2d18d45c0b38285fffd07b8e21ebc6896d42aa9b53327"
+    },
+    {
+      "path": "rubberduck/spring_05.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_05.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.651,
+      "bytes": 26386,
+      "sha256": "9fd8a51395a7d95cb1f945318efc60ecf5f331448e931d8837b8ab661274da9a"
+    },
+    {
+      "path": "rubberduck/spring_06.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_06.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.9104,
+      "bytes": 49467,
+      "sha256": "a881b4d439c591a9b7478ce0929325ac93add608f75e11ec9f1aa5934469ee01"
+    },
+    {
+      "path": "rubberduck/spring_07.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_07.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.5965,
+      "bytes": 30243,
+      "sha256": "a53ae8b8aea0d6a08a04633b5c4cdb4d5dbde4933e42cc81e3408aa6db271ef3"
+    },
+    {
+      "path": "rubberduck/spring_08.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_08.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.7025,
+      "bytes": 39074,
+      "sha256": "55d3a9b9de5921f8c541bd2825c37b29d964ebdef9b5bb56e8629278e8145041"
+    },
+    {
+      "path": "rubberduck/spring_09.ogg",
+      "pack": "rubberduck",
+      "original_member": "spring_09.ogg",
+      "roles": [
+        "comedy"
+      ],
+      "seconds": 0.6062,
+      "bytes": 30182,
+      "sha256": "495efc81b551f214acb47eaa7d6415e2ecc54287f46b1ab7c1015e8465fc9a5b"
+    },
+    {
+      "path": "rubberduck/switch_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "switch_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2314,
+      "bytes": 12076,
+      "sha256": "a24004ad0adbc08571324456963533c496bd27cf4808b40cb90833dc06b95792"
+    },
+    {
+      "path": "rubberduck/switch_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "switch_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.4572,
+      "bytes": 22050,
+      "sha256": "769dca6ccbea5c33cef602cdaa6ab0350b0dc2b093f02eae36f33e2552036f67"
+    },
+    {
+      "path": "rubberduck/toilet_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "toilet_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 7.0164,
+      "bytes": 291328,
+      "sha256": "502393b0cf4ef7be08eee5955d0c451e42f9b192b181fecd1f28ada0329c2257"
+    },
+    {
+      "path": "rubberduck/toilet_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "toilet_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 4.1247,
+      "bytes": 168727,
+      "sha256": "9e4a1824ac584bb65ba32406155d37861df7e11b95ef62493246dd2da17f8dbc"
+    },
+    {
+      "path": "rubberduck/tools_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "tools_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5095,
+      "bytes": 11411,
+      "sha256": "99cdef7f37b80cdea78681f24fee792a95fad1bb0f2c2b88dc3ae8baf539b0da"
+    },
+    {
+      "path": "rubberduck/tools_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "tools_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5548,
+      "bytes": 11987,
+      "sha256": "b8439c5881ea9a6d4f2d373a75d9e95b40b0b8c158a98f6c0fe69f5f3d0932c4"
+    },
+    {
+      "path": "rubberduck/tools_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "tools_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6303,
+      "bytes": 13617,
+      "sha256": "dafbd9b2eab999f124fef4e7949cbab1e45660692798c6e5b451ea95f6b9a66d"
+    },
+    {
+      "path": "rubberduck/tools_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "tools_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5284,
+      "bytes": 12072,
+      "sha256": "687bc635188854cdf0f82b73c611470992838fbd18ad238c8abdd742906b9a57"
+    },
+    {
+      "path": "rubberduck/tools_05.ogg",
+      "pack": "rubberduck",
+      "original_member": "tools_05.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5687,
+      "bytes": 23180,
+      "sha256": "73d2db751d60c6dad1d4370a99075a9a614d2e1f0bf18279d9de54fd13c6e645"
+    },
+    {
+      "path": "rubberduck/weird_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "weird_01.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.2308,
+      "bytes": 13364,
+      "sha256": "30247e4ed2337e087dac92ee59fe39cb5a0f02dd882dd842f7540124f3836f4a"
+    },
+    {
+      "path": "rubberduck/weird_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "weird_02.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.7098,
+      "bytes": 39027,
+      "sha256": "4364f075610a6a71fbf2a2f44021b1f1fae8c01bd0e77a3a86ef58eb5211b32a"
+    },
+    {
+      "path": "rubberduck/weird_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "weird_03.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.5481,
+      "bytes": 29079,
+      "sha256": "c662c83ae3a61621517f4f300bbf3e992a8343019aa6168c5bda338c8fa341d9"
+    },
+    {
+      "path": "rubberduck/weird_04.ogg",
+      "pack": "rubberduck",
+      "original_member": "weird_04.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 1.0747,
+      "bytes": 45215,
+      "sha256": "b9d68681fbf0a401c28ebe0c959ac778240643a9304349ad514d8df30f60ad95"
+    },
+    {
+      "path": "rubberduck/weird_05.ogg",
+      "pack": "rubberduck",
+      "original_member": "weird_05.ogg",
+      "roles": [
+        "library"
+      ],
+      "seconds": 0.6874,
+      "bytes": 28702,
+      "sha256": "a807134034f960ff929203f2648508c66631410b9a44d6dbee2ae5e41403d0ec"
+    },
+    {
+      "path": "rubberduck/wooded_box_open.ogg",
+      "pack": "rubberduck",
+      "original_member": "wooded_box_open.ogg",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.3739,
+      "bytes": 20092,
+      "sha256": "f564d93620fa150f6a85f86f26c3dc61ca42b62c887bc833b3af3a564897796f"
+    },
+    {
+      "path": "rubberduck/wooden_01.ogg",
+      "pack": "rubberduck",
+      "original_member": "wooden_01.ogg",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.3736,
+      "bytes": 9357,
+      "sha256": "e7f7b1243ecd6ff3487eee1540de56f38fac606fe6218bdd49a91efc29ae1b9a"
+    },
+    {
+      "path": "rubberduck/wooden_02.ogg",
+      "pack": "rubberduck",
+      "original_member": "wooden_02.ogg",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.3998,
+      "bytes": 19447,
+      "sha256": "a6f6edf91a63c5af9059f70df0ac4e3fcee2c57342dc41dd3a166810365392fd"
+    },
+    {
+      "path": "rubberduck/wooden_03.ogg",
+      "pack": "rubberduck",
+      "original_member": "wooden_03.ogg",
+      "roles": [
+        "impact"
+      ],
+      "seconds": 0.4256,
+      "bytes": 20716,
+      "sha256": "864c68b8622eaf900f2b9932d2998cc9840dc95b61a148e37550ddb382c92777"
+    },
+    {
+      "path": "starninjas-blade/sword.1.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.1.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.9669,
+      "bytes": 17794,
+      "sha256": "4a3e80705619cbd7500682ab51004011ddf67e14ccf1818ceb9e5b539fe42b75"
+    },
+    {
+      "path": "starninjas-blade/sword.10.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.10.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 1.1378,
+      "bytes": 18606,
+      "sha256": "530bf3daac9e21ba7f8414291820bc8c26f3522ecbda8f00e6454b1cef74cd07"
+    },
+    {
+      "path": "starninjas-blade/sword.2.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.2.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 1.0785,
+      "bytes": 19102,
+      "sha256": "e74221f6cec0acaa7c19095618c683c3cdc1741f02193b61cb28a2ec56cbfce2"
+    },
+    {
+      "path": "starninjas-blade/sword.3.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.3.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.6229,
+      "bytes": 13071,
+      "sha256": "ce09eb2987531d1323415065d7811a9cf0ea8639766d9fa77655d602e7e14989"
+    },
+    {
+      "path": "starninjas-blade/sword.4.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.4.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.5811,
+      "bytes": 12874,
+      "sha256": "320aa8a77d35f9354c3d7e03a53e987ae67b0c5721f0dd2680100c5e6b5e4cc4"
+    },
+    {
+      "path": "starninjas-blade/sword.5.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.5.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 1.0645,
+      "bytes": 17934,
+      "sha256": "135d1b26aad8d2f2205e56c14cd0162755a883e9419d6fd955cb978126a77452"
+    },
+    {
+      "path": "starninjas-blade/sword.6.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.6.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.5439,
+      "bytes": 11653,
+      "sha256": "5b6eaaac9c552ce364cfdea3c12cef846c89796fc9bb880181615f43ee4e4779"
+    },
+    {
+      "path": "starninjas-blade/sword.7.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.7.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.7652,
+      "bytes": 13635,
+      "sha256": "66f2a2e63182fa14470a63fc4a862ff77fa861f69a6a41d8e9874c9853c2d9dd"
+    },
+    {
+      "path": "starninjas-blade/sword.8.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.8.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 0.9636,
+      "bytes": 15612,
+      "sha256": "97f55774d7f0602c5f87e4ef289fcdf7ff07eea987ddc52849909d74374458a6"
+    },
+    {
+      "path": "starninjas-blade/sword.9.ogg",
+      "pack": "starninjas-blade",
+      "original_member": "sword - StarNinjas/sword.9.ogg",
+      "roles": [
+        "blade"
+      ],
+      "seconds": 1.3833,
+      "bytes": 23180,
+      "sha256": "11d11e060c3172cf0573620e9c6f57855eca017c7ab4a995a1aa276f176eb4b7"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.1.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.1.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 1.0333,
+      "bytes": 16491,
+      "sha256": "5c5e78e466ba78fe2414f2b7a2a6eb674822ccfc8a8bc9fda32be22f5dde5e69"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.10.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.10.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 0.8475,
+      "bytes": 14339,
+      "sha256": "61d40c241c5df7722249983938109564a8470245116fe34d23d2a35324d3a4f1"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.2.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.2.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 0.8011,
+      "bytes": 13951,
+      "sha256": "e09f222b70d53f2967514d076e2ae50c21526ac640fe4919965f964af043da1a"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.3.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.3.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 0.9288,
+      "bytes": 15421,
+      "sha256": "6c588bc79b7e4fe202e3b65fa849954d684d2d2342f6ad04813540854c421663"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.4.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.4.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 0.9172,
+      "bytes": 15545,
+      "sha256": "4c2c962f8703882b8a6f863c1f5a35c6ae518d0281755fac9a13e63a73b86fa5"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.5.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.5.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 0.6618,
+      "bytes": 12225,
+      "sha256": "09e36369f2556e6a234ce78ec797447518ef7671f8224fc64747a7fa66ea229a"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.6.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.6.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 1.3235,
+      "bytes": 20300,
+      "sha256": "4c7643dbcd813eb614a56451652987d37ba587fac3309303aa0ab9a27d3a7e71"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.7.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.7.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 1.1726,
+      "bytes": 18481,
+      "sha256": "6763e519e7b31250a78f514d2b8b4f4e73a3bb105c980844ea687d698364b80c"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.8.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.8.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 1.0217,
+      "bytes": 16417,
+      "sha256": "1466349e10779cfede4538657031bd87f3757d6cf5139cfad6552fa859007172"
+    },
+    {
+      "path": "starninjas-clash/sword_clash.9.ogg",
+      "pack": "starninjas-clash",
+      "original_member": "sword_clash.9.ogg",
+      "roles": [
+        "clash"
+      ],
+      "seconds": 1.0913,
+      "bytes": 17005,
+      "sha256": "aabd55ad99a1d171b50d741923077488a1021460fab35adf4fb7f36def49adc0"
+    }
+  ],
+  "unavailable_sources": [
+    {
+      "pack": "kenney-impact",
+      "error": "Could not import https://kenney.nl/assets/impact-sounds: https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip: Not a zip"
+    }
+  ]
+}

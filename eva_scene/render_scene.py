@@ -431,8 +431,9 @@ def credit_frame(frame):
         text(d,(640,260),"CC BY 3.0  /  Audio trimmed, looped, level-adjusted and mixed",21,"#b8c7c9")
         text(d,(640,300),"https://creativecommons.org/licenses/by/3.0/",20,"#b8c7c9")
         text(d,(640,340),"https://opengameart.org/content/rpg-sound-package",20,"#b8c7c9")
-        text(d,(640,410),"50 RPG sound effects - Kenney / CC0",24,"#f8eed8")
-        text(d,(640,455),"https://opengameart.org/content/50-rpg-sound-effects",20,"#b8c7c9")
+        text(d,(640,403),'CC0: Kenney, StarNinjas, artisticdude',22,"#f8eed8")
+        text(d,(640,438),'CC0: rubberduck, Stephan, Marble Toast',20,"#f8eed8")
+        text(d,(640,478),"Full source URLs and licenses: assets/sfx/ATTRIBUTION.md",20,"#b8c7c9")
     return im
 
 def main():
@@ -474,7 +475,7 @@ def main():
     from recorded_sfx import prepare, mix
     from verify_audio import VoiceQA
     from speech_cache import SpeechCache,cache_key
-    # Fail before loading TTS/Whisper if external audio assets are unavailable.
+    # Fail before loading TTS/Whisper if checked-in audio assets are missing or invalid.
     mark("sfx-preflight-start")
     bank,ambient=prepare(diag/"source-sfx",SR)
     mark("sfx-preflight-complete")
