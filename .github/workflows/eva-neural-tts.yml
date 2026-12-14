@@ -29,7 +29,8 @@ jobs:
               "คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก",
               "ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต",
               "และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น มันก็จะตัวโตเท่ากับตัวโตเอง",
-              "อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ เพื่อนที่เขาจะไม่พลาดความรู้ใหม่ ๆ",
+              "อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ",
+              "เพื่อให้พวกเขาไม่พลาดความรู้ใหม่",
           ]
           for model, voice, name in [
               ("makham_paradee", None, "paradee"),
@@ -48,6 +49,7 @@ jobs:
                       assert len(audio) > sr / 4 and np.max(np.abs(audio)) > .001
                       clips.append(audio)
                       if i == 0: sf.write(f"output/{name}-sample.wav", audio, sr)
+                      if i == len(phrases)-1: sf.write(f"output/{name}-ending.wav", audio, sr)
                   combined = np.concatenate([part for clip in clips for part in (clip, np.zeros(int(sr*.25)))])
                   sf.write(f"output/{name}-full.wav", combined, sr)
                   print(name, "SUCCESS", len(combined)/sr, flush=True)
@@ -74,10 +76,11 @@ jobs:
         run: |
           mkdir -p output
           text='คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก'
-          full='คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น มันก็จะตัวโตเท่ากับตัวโตเอง อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ เพื่อนที่เขาจะไม่พลาดความรู้ใหม่ ๆ'
+          full='คุณรู้หรือไม่ จระเข้แม่น้ำไนล์ตัวโต มันจะตัวโตกว่าตัวเล็ก ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น มันก็จะตัวโตเท่ากับตัวโตเอง อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ เพื่อให้พวกเขาไม่พลาดความรู้ใหม่'
           for voice in th-TH-NiwatNeural th-TH-PremwadeeNeural; do
             timeout 45 edge-tts --voice "$voice" --text "$text" --write-media "output/$voice-sample.mp3" || true
             timeout 60 edge-tts --voice "$voice" --text "$full" --write-media "output/$voice-full.mp3" || true
+            timeout 45 edge-tts --voice "$voice" --text "เพื่อให้พวกเขาไม่พลาดความรู้ใหม่" --write-media "output/$voice-ending.mp3" || true
           done
           find output -type f -empty -delete
           test -n "$(find output -type f -name '*.mp3' -print -quit)"
