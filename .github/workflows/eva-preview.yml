@@ -41,7 +41,8 @@ jobs:
           python -m unittest discover -s eva_scene -p "test_camera.py" -v
           python -m unittest discover -s eva_scene -p "test_character.py" -v
           python -m unittest discover -s eva_scene -p "test_environment.py" -v
-      - name: Render environment, camera, characters and continuity previews (no speech models)
+          python -m unittest discover -s eva_scene -p "test_lighting.py" -v
+      - name: Render lighting, VFX and existing previews (no speech models)
         timeout-minutes: 2
         run: python -u eva_scene/render_scene.py --preview-only --output preview-output
       - uses: actions/upload-artifact@v4

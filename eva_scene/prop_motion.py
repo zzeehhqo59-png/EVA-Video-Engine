@@ -195,12 +195,13 @@ def small_prop(d,item):
         r=7*s;d.ellipse((x-r,y-r,x+r,y+r),fill="#eabf69",outline=INK,width=2)
     elif item["kind"]=="sword":sword(d,(x,y),item["axis"])
 
-def draw_cast(im,snapshot,views,sprite):
+def draw_cast(im,snapshot,views,sprite,shadows=True):
     views=[View(**{**v.__dict__,"altitude":snapshot["actors"][v.actor]["altitude"]}) for v in views]
     layout=Layout(snapshot,views);d=ImageDraw.Draw(im)
-    for v in views:
-        # Ground shadow remains on the courtyard, even while airborne.
-        r=max(24,58-v.altitude*.22);d.ellipse((v.x-r,v.y-8,v.x+r,v.y+15),fill="#63716d")
+    if shadows:
+        for v in views:
+            # Ground shadow remains on the courtyard, even while airborne.
+            r=max(24,58-v.altitude*.22);d.ellipse((v.x-r,v.y-8,v.x+r,v.y+15),fill="#63716d")
     for v in views:
         targets=[]
         for slot in ("left_hand","right_hand"):

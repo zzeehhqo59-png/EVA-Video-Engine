@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "effects": [
+    {
+      "id": "first_swing",
+      "kind": "wind",
+      "actor": "girl",
+      "line": "l11",
+      "anchor": "end",
+      "offset": 0.15,
+      "duration": 0.85,
+      "strength": 0.75,
+      "shake": 0,
+      "seed": 11
+    },
+    {
+      "id": "duel_slash",
+      "kind": "slash",
+      "actor": "girl",
+      "line": "l13",
+      "anchor": "end",
+      "offset": 0.15,
+      "duration": 0.75,
+      "strength": 0.9,
+      "shake": 0,
+      "seed": 13
+    },
+    {
+      "id": "stumble_dust",
+      "kind": "dust",
+      "actor": "hero",
+      "line": "l16",
+      "anchor": "end",
+      "offset": 0.15,
+      "duration": 0.9,
+      "strength": 0.8,
+      "shake": 4,
+      "seed": 16
+    },
+    {
+      "id": "golden_light",
+      "kind": "aura",
+      "actor": "hero",
+      "line": "l19",
+      "anchor": "end",
+      "offset": 0.15,
+      "duration": 3.5,
+      "strength": 0.85,
+      "shake": 0,
+      "seed": 19
+    }
+  ]
+}
