@@ -1,5 +1,6 @@
 """Generate a narrated vertical motion-graphics video on GitHub Actions."""
 import argparse, json, math, os, shutil, subprocess, tempfile, wave
+from verify_audio import VoiceQA
 from pathlib import Path
 from functools import lru_cache
 import numpy as np
@@ -30,41 +31,36 @@ def read_audio(path):
     if len(a)<SR/4 or not np.isfinite(a).all() or np.max(np.abs(a))<.005:
         raise ValueError('Invalid or silent audio: '+str(path))
     return a
-def voice_clips(tmp,voice):
-    # Never mix different speakers between scenes. Fall back as a complete set.
-    errors=[]
-    if voice=='paradee':
-        engines=['paradee']
-    else:
-        engines=[voice,'paradee']
-    for engine in engines:
-        try:
-            out=[]
-            if engine=='paradee':
-                from pythaitts import TTS
-                model=TTS(pretrained='makham_paradee')
-            for i,(_,_,_,phrase) in enumerate(SCENES):
-                if engine=='paradee':
-                    p=tmp/f'paradee-{i}.wav'
-                    model.tts(phrase,filename=str(p))
-                else:
-                    p=tmp/f'edge-{i}.mp3'
-                    for attempt in range(2):
-                        try:
-                            p.unlink(missing_ok=True)
-                            run('edge-tts','--voice',engine,'--rate=+0%','--text',phrase,'--write-media',p,timeout=45)
-                            read_audio(p)
-                            break
-                        except Exception:
-                            if attempt==1:raise
+def voice_clips(tmp,voice,qa):
+    from pythaitts import TTS
+    if voice != 'thai_som':
+        raise ValueError('This workflow is locked to the requested Thai Som voice')
+    model=TTS(pretrained='fastthaig2p')
+    out=[]
+    for i,(_,_,_,phrase) in enumerate(SCENES):
+        # Separate short clauses; the last sentence gets its own check.
+        chunks={
+            0:['คุณรู้หรือไม่','จระเข้แม่น้ำไนล์'],
+            1:['ตัวโตมันจะตัวโตกว่าตัวเล็ก'],
+            2:['ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต'],
+            3:['และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น','มันก็จะตัวโตเท่ากับตัวโตเอง'],
+            4:['อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ','เพื่อที่เขาจะไม่พลาดความรู้ใหม่ ใหม่'],
+        }[i]
+        parts=[]
+        for j,chunk in enumerate(chunks):
+            for attempt in range(2):
+                p=tmp/f'som-{i}-{j}-{attempt}.wav'
+                model.tts(chunk,filename=str(p),speaker_idx='thai_som')
                 a=read_audio(p)
-                if len(a)>SR*20:raise ValueError('Unexpectedly long scene')
-                out.append(a)
-            return engine,out
-        except Exception as e:
-            errors.append(f'{engine}: {e}')
-            print(errors[-1],flush=True)
-    raise RuntimeError('; '.join(errors))
+                if len(a)>SR*20:raise ValueError('Unexpectedly long speech')
+                if qa.check(a,chunk,f'source-{i+1}-{j+1}-try{attempt+1}'):
+                    break
+            else:
+                raise RuntimeError(f'TTS failed speech verification for scene {i+1}, phrase {j+1}')
+            parts.append(a)
+            if j<len(chunks)-1:parts.append(np.zeros(int(.16*SR),dtype=np.float32))
+        out.append(np.concatenate(parts))
+    return voice,out
 @lru_cache(None)
 def font(n,k='b'):
     return ImageFont.truetype({'b':F,'r':R,'m':LAT}[k],n)
@@ -140,21 +136,24 @@ def frame(base,k,u,dur,t,total):
         text(d,360,1085+(j-(len(subs)-1)/2)*43,line,sz,BG)
     return im
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument('--voice',default='th-TH-NiwatNeural');ap.add_argument('--output',default='output');args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument('--voice',default='thai_som');ap.add_argument('--output',default='output');args=ap.parse_args()
     output=Path(args.output);output.mkdir(parents=True,exist_ok=True)
     if not features.check_feature('raqm'):raise RuntimeError('Pillow must support Thai text shaping (RAQM)')
     with tempfile.TemporaryDirectory() as folder:
-        tmp=Path(folder);engine,clips=voice_clips(tmp,args.voice)
+        tmp=Path(folder);qa=VoiceQA(output,SR);engine,clips=voice_clips(tmp,args.voice,qa)
         # Each scene lasts exactly as long as its narration plus natural pauses.
-        counts=[math.ceil((len(a)/SR+.45)*FPS) for a in clips]
+        counts=[math.ceil((len(a)/SR+.75)*FPS) for a in clips]
+        counts[-1]+=math.ceil(1.25*FPS)
         n=sum(counts)*SR//FPS
         voice=np.zeros(n,dtype=np.float64);music=np.zeros(n,dtype=np.float64)
-        at=0;starts=[]
+        at=0;starts=[];speech_windows=[]
         for a,c in zip(clips,counts):
             starts.append(at/SR);start=at+int(.12*SR)
             voice[start:start+len(a)]=a
+            speech_windows.append((start/SR,(start+len(a))/SR))
             at+=c*SR//FPS
         wavwrite(tmp/'voice.wav',voice)
+        wavwrite(output/'narration.wav',voice)
         def tone(at,dur,hz,amp,decay):
             a=int(at*SR);m=min(int(dur*SR),n-a)
             if m<=0:return
@@ -168,9 +167,9 @@ def main():
         music*=np.minimum(np.arange(n)/SR/.3,1)*np.minimum((n-np.arange(n))/SR/.5,1)
         wavwrite(tmp/'music.wav',music)
         # Normalize speech, keep score comfortably below narration.
-        run('ffmpeg','-y','-v','error','-i',tmp/'voice.wav','-i',tmp/'music.wav','-filter_complex','[0:a]loudnorm=I=-16:TP=-2:LRA=9[v];[1:a]volume=0.65[m];[v][m]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]','-map','[a]','-ar','48000',tmp/'mixed.wav')
+        run('ffmpeg','-y','-v','error','-i',tmp/'voice.wav','-i',tmp/'music.wav','-filter_complex','[0:a]loudnorm=I=-16:TP=-2:LRA=9[v];[1:a]volume=0.35[m];[v][m]amix=inputs=2:normalize=0,alimiter=limit=0.95[a]','-map','[a]','-ar','48000',tmp/'mixed.wav')
         total=sum(counts)/FPS;base=background()
-        p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',str(tmp/'mixed.wav'),'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','-shortest',str(output/'nile-narrated.mp4')],stdin=subprocess.PIPE)
+        p=subprocess.Popen(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-i',str(tmp/'mixed.wav'),'-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','-af',f'apad=whole_dur={total:.6f}','-t',f'{total:.6f}',str(output/'nile-narrated.mp4')],stdin=subprocess.PIPE)
         try:
             idx=0
             for k,count in enumerate(counts):
@@ -185,7 +184,9 @@ def main():
             if p.poll() is None:p.kill();p.wait()
         info=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(output/'nile-narrated.mp4')]))
         assert {s['codec_type'] for s in info['streams']} >= {'audio','video'}
-        meta={'engine':engine,'duration_seconds':float(info['format']['duration']),'scene_start_seconds':starts,'scene_duration_seconds':[c/FPS for c in counts],'resolution':[W,H],'fps':FPS,'spoken_script':[s[3] for s in SCENES]}
+        qa.verify_video(output/'nile-narrated.mp4',info,total,speech_windows,[s[3] for s in SCENES],voice)
+        
+        meta={'engine':engine,'duration_seconds':float(info['format']['duration']),'scene_start_seconds':starts,'scene_duration_seconds':[c/FPS for c in counts],'resolution':[W,H],'fps':FPS,'spoken_script':[s[3] for s in SCENES],'speech_windows_seconds':speech_windows,'qa_status':'passed'}
         (output/'render-info.json').write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding='utf8')
         print(json.dumps(meta,ensure_ascii=False),flush=True)
 if __name__=='__main__':main()
