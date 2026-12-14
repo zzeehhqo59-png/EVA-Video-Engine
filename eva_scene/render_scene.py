@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw, ImageFont, features
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_video"))
 from voice_registry import synthesize, validate_manifest
 from recorded_sfx import prepare, mix
+from arm_rig import CANVAS, ORIGIN, draw_arm
 from verify_audio import VoiceQA
 
 W,H,FPS,SR=1280,720,24,24000
@@ -78,7 +79,7 @@ def background():
     return im
 
 @lru_cache(maxsize=512)
-def sprite(role,face,pose,mouth,blink,step):
+def sprite(role,face,pose,mouth,blink,step,tick=0,speaking=False):
     im=Image.new("RGBA",(250,300));d=ImageDraw.Draw(im)
     ink="#303744";skin="#f4cfaa";hair="#263743" if role=="hero" else "#342d45"
     robe="#397b83" if role=="hero" else "#a65771";light="#80b5b5" if role=="hero" else "#d99aa6"
@@ -91,14 +92,6 @@ def sprite(role,face,pose,mouth,blink,step):
     poly(d,[(x-35,158),(x+35,158),(x+56,250),(x+10,258),(x,240),(x-10,258),(x-56,250)],robe,ink,4)
     poly(d,[(x-28,158),(x+3,185),(x+30,158),(x+18,207),(x-18,207)],light,ink,2)
     d.rectangle((x-35,205,x+35,218),fill=gold,outline=ink,width=2)
-    if pose=="attack":
-        poly(d,[(x+28,166),(x+88,135),(x+96,152),(x+52,196),(x+23,192)],light,ink,3)
-        d.ellipse((x+83,133,x+103,154),fill=skin,outline=ink,width=2)
-    else:
-        poly(d,[(x+27,166),(x+58,185),(x+69,222),(x+40,226),(x+17,186)],light,ink,3)
-        d.ellipse((x+44,215,x+63,237),fill=skin,outline=ink,width=2)
-    poly(d,[(x-27,166),(x-54,185),(x-66,222),(x-39,227),(x-16,185)],light,ink,3)
-    d.ellipse((x-61,216,x-42,237),fill=skin,outline=ink,width=2)
     # silhouette, face, asymmetric side-swept hair, bun and ribbon
     d.ellipse((46,31,204,190),fill=hair,outline=ink,width=4)
     d.ellipse((106,8,146,55),fill=hair,outline=ink,width=3)
@@ -119,7 +112,10 @@ def sprite(role,face,pose,mouth,blink,step):
         d.ellipse((xx-18,145,xx-3,151),fill="#e6a28f")
     if mouth:d.ellipse((117,151,134,165),fill="#80494c",outline=ink,width=2)
     else:d.arc((117,150,134,160),0,180,fill=ink,width=2)
-    if pose=="attack":d.line((207,142,231,73),fill="#e8e3c7",width=8);d.line((199,141,214,146),fill=gold,width=5)
+    canvas=Image.new("RGBA",CANVAS);canvas.paste(im,ORIGIN,im);d=ImageDraw.Draw(canvas)
+    draw_arm(d,-1,pose,tick,speaking,robe,light,skin,ink)
+    draw_arm(d,1,pose,tick,speaking,robe,light,skin,ink,weapon=role=="girl" and pose in ("ready","attack"))
+    im=canvas
     if face<0:im=im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     return im
 
@@ -139,6 +135,7 @@ def draw_frame(base,t,lines,starts,ends,events,voice):
     phase=(f-start)/max(1,end-start)
     hx,gx=435,830;hy=gy=527;hp=gp="idle";walking=False
     if beat=="arrival":hx=260+175*ease((t%10)/7);walking=True
+    elif beat=="challenge":gp="ready"
     elif beat=="duel":
         gx=830-220*math.sin(math.pi*ease(phase));gp="attack";hx=435-85*math.sin(math.pi*phase);walking=True
     elif beat=="surprise":hx=435-80*math.sin(math.pi*phase);hy-=38*abs(math.sin(phase*math.pi));walking=True
@@ -151,15 +148,19 @@ def draw_frame(base,t,lines,starts,ends,events,voice):
         if talk and line["character"]==role:
             at=int(t*SR);chunk=voice[max(0,at-480):at+480]
             m=bool(len(chunk) and np.sqrt(np.mean(chunk**2))>.012)
-        sp=sprite(role,face,p,m,int((t+x*.013)%4.6<.12),int(walking and (int(t*7)%2==1)))
-        im.paste(sp,(round(x-125),round(y-284+bob)),sp)
+        actor_walk=walking and (role=="hero" or beat=="duel")
+        pose=p if p!="idle" else ("walk" if actor_walk else "idle")
+        tick=int(t*(24 if actor_walk or p=="attack" else 10))%24
+        sp=sprite(role,face,pose,m,int((t+x*.013)%4.6<.12),int(actor_walk and (int(t*7)%2==1)),tick,talk and line["character"]==role)
+        im.paste(sp,(round(x-CANVAS[0]/2),round(y-284-ORIGIN[1]+bob)),sp)
     d=ImageDraw.Draw(im)
     # timed action effects: gold aura, slash arcs, impact and floating sparks.
     if beat in ("duel","magic","surprise"):
         cx,cy=(hx,hy-115) if beat!="duel" else (gx-90,gy-120)
         for k in range(3):
             r=40+((t*65+k*55)%155)
-            if beat=="duel":d.arc((cx-r,cy-r,cx+r,cy+r),205,340,fill="#e7f2db",width=3)
+            if beat=="duel":
+                if k==0 and .25<phase<.7:d.arc((cx-r,cy-r,cx+r,cy+r),205,340,fill="#e7f2db",width=2)
             elif beat=="magic":d.ellipse((cx-r,cy-r,cx+r,cy+r),outline="#eac76c",width=2)
         for k in range(12):
             a=k*math.tau/12+t*.7;r=65+45*math.sin(t*2+k)

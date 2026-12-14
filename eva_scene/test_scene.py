@@ -1,4 +1,6 @@
 import unittest
+import math
+from arm_rig import arm_joints, sword_geometry, CANVAS
 import numpy as np
 from render_scene import allocate, DURATION, FPS, UNIT, background, sprite
 class SceneTest(unittest.TestCase):
@@ -27,4 +29,20 @@ class SceneTest(unittest.TestCase):
         self.assertEqual(background().size,(1280,720))
         self.assertEqual(sprite("hero",1,"idle",False,False,False).mode,"RGBA")
         self.assertNotEqual(sprite("hero",1,"idle",False,False,False).tobytes(),sprite("hero",1,"idle",True,False,True).tobytes())
+    def test_articulated_lengths(self):
+        for pose in ("idle","walk","ready","attack"):
+            for side in (-1,1):
+                for tick in range(24):
+                    sh,el,wr,hand,angle=arm_joints(side,pose,tick)
+                    self.assertAlmostEqual(math.dist(sh,el),36)
+                    self.assertAlmostEqual(math.dist(el,wr),34)
+                    self.assertAlmostEqual(math.dist(wr,hand),10)
+    def test_sword_follows_hand_and_fits(self):
+        for tick in range(24):
+            *_,hand,angle=arm_joints(1,"attack",tick)
+            g=sword_geometry(hand,angle)
+            self.assertAlmostEqual(math.dist(hand,g["blade"][2]),132)
+            for x,y in g["blade"]+g["guard"]+[g["pommel"]]:
+                self.assertTrue(0<=x<CANVAS[0] and 0<=y<CANVAS[1],(tick,x,y))
+        self.assertNotEqual(sprite("girl",1,"attack",False,False,False,0).tobytes(),sprite("girl",1,"attack",False,False,False,6).tobytes())
 if __name__=="__main__":unittest.main()
