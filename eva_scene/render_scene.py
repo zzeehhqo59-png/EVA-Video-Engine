@@ -324,5 +324,5 @@ def main():
     savej(out/"performance.json",{"elapsed_by_stage_seconds":timings,"cache":qa.report["cache"]})
     if not source_ok or not visual_ok:
         target.unlink(missing_ok=True);qa.fail("Source ASR or visual checks failed");raise RuntimeError("Not approved")
-    savej(out/"render-info.json",{"duration":total,"fps":FPS,"resolution":[W,H],"voices":doc["characters"],"dialogue_count":len(lines),"sfx_cues":len(events),"graphics":"procedural Pillow drawing; no image generation","music_and_sfx":"CC0 recorded SFX and ambience; no repetitive synthesized score","pacing":pacing,"audio_channels":2,"qa":"passed","commercial_voice_rights":"not certified"})
+    savej(out/"render-info.json",{"duration":total,"fps":FPS,"resolution":[W,H],"voices":doc["characters"],"dialogue_count":len(lines),"sfx_cues":len(events),"graphics":"procedural Pillow drawing; no image generation","music_and_sfx":"Attributed CC0 / CC BY 3.0 sound effects and ambience; no repetitive synthesized score","pacing":pacing,"audio_channels":2,"qa":"passed","commercial_voice_rights":"not certified"})
 if __name__=="__main__":main()

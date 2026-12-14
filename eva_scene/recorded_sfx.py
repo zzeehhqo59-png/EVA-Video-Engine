@@ -1,4 +1,4 @@
-"""Download original CC0 packs and mix curated recordings; no synth fallback."""
+"""Download attributed free sound packs and mix curated effects; no synth fallback."""
 import hashlib, io, json, re, subprocess, urllib.request, zipfile, os, html
 from urllib.parse import urljoin, unquote, urlparse
 from pathlib import Path
@@ -6,20 +6,18 @@ import numpy as np
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
 PACKS={
- "rpg":("https://opengameart.org/sites/default/files/rpg_sound_pack.zip","https://opengameart.org/content/rpg-sound-pack","artisticdude"),
- "kenney":("https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip","https://kenney.nl/assets/rpg-audio","Kenney"),
- "impact":("https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip","https://kenney.nl/assets/impact-sounds","Kenney"),
+ "kenney":("https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip","https://opengameart.org/content/50-rpg-sound-effects","Kenney","CC0-1.0"),
+ "reemax":("https://opengameart.org/sites/default/files/soundpack.zip","https://opengameart.org/content/rpg-sound-package","Tuomo Untinen (Reemax), Heroes of Hawks Haven","CC-BY-3.0"),
 }
+# Source page lists exact Reemax filenames. Kenney footsteps have numbered names.
 CHOICES={
  "step":("kenney",("footstep00.ogg","footstep04.ogg","footstep08.ogg")),
- "whoosh":("rpg",("swing.wav","swing2.wav","swing3.wav")),
- "impact":("impact",("impactMetal_heavy_001.ogg","impactMetal_light_003.ogg")),
- "bell":("rpg",("metal-ringing.wav",)),
- "magic":("rpg",("spell.wav","magic1.wav")),
- "comedy":("rpg",("interface1.wav",)),
+ "whoosh":("reemax",("swing.wav",)),
+ "impact":("reemax",("hit.wav","smith1.wav")),
+ "bell":("reemax",("ring.wav",)),
+ "magic":("reemax",("frost.wav","levelup.wav","teleport.wav")),
+ "comedy":("reemax",("picklock-fail.wav","ring.wav")),
 }
-# ambience original: CC0 field recording / ambient soundscape
-AMBIENCE=("https://opengameart.org/sites/default/files/Birds%20and%20Wind%20-%20Ambient.ogg","https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth","Spring Spring (bird recordings: isaiah658, syncopika, pauliuw)")
 def get(url):
     req=urllib.request.Request(url,headers={"User-Agent":"EVA-Video/1.0 (CC0 audio asset retrieval)"})
     with urllib.request.urlopen(req,timeout=20) as r:
@@ -67,13 +65,16 @@ def decode(path,sr):
 def prepare(directory,sr):
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
     records=[]; archives={};bank={}
-    for key,(url,page,author) in PACKS.items():
+    for key,(url,page,author,license_id) in PACKS.items():
         raw,url=archive_bytes(key,url,page);archives[key]=zipfile.ZipFile(io.BytesIO(raw))
-        records.append({"pack":key,"download":url,"source":page,"creator":author,"license":"CC0-1.0","sha256":hashlib.sha256(raw).hexdigest()})
+        records.append({"pack":key,"download":url,"source":page,"creator":author,"license":license_id,"license_url":"https://creativecommons.org/licenses/by/3.0/" if license_id=="CC-BY-3.0" else "https://creativecommons.org/publicdomain/zero/1.0/","sha256":hashlib.sha256(raw).hexdigest()})
+        print("SFX archive validated:",key, len(archives[key].namelist()),"members",flush=True)
     for role,(pack,names) in CHOICES.items():
         archive=archives[pack]
         index={Path(n).name.lower():n for n in archive.namelist() if not n.startswith("__MACOSX/")}
         bank[role]=[]
+        if role=="step" and not any(name.lower() in index for name in names):
+            names=tuple(sorted(n for n in index if re.fullmatch(r"(?:footstep|step)[ _-]*\d+\.(?:ogg|wav)",n)))[:3]
         for name in names:
             if name.lower() not in index:continue
             member=index[name.lower()];raw=archive.read(member);p=directory/(role+"-"+Path(member).name);p.write_bytes(raw)
@@ -85,21 +86,20 @@ def prepare(directory,sr):
             bank[role].append(a)
             records.append({"role":role,"pack":pack,"file":member,"sha256":hashlib.sha256(raw).hexdigest()})
         if not bank[role]:raise RuntimeError("No verified audio for "+role+"; archive files: "+str(sorted(index)[:150]))
-    url,page,author=AMBIENCE
-    cache=Path(os.getenv("EVA_SFX_CACHE",".eva-cache/sfx"));cache.mkdir(parents=True,exist_ok=True)
-    cached=cache/"ambience.ogg"
-    try:raw=cached.read_bytes() if cached.exists() else get(url)
-    except Exception:
-        # Resolve original file link from the source page, not an unrelated substitute.
-        from urllib.parse import urljoin, unquote
-        html=get(page).decode("utf8","replace")
-        candidates=[urljoin(page,x) for x in re.findall(r'href="([^"]+)"',html) if unquote(x).lower().endswith("birds and wind - ambient.ogg")]
-        if not candidates:raise RuntimeError("CC0 ambience file unavailable")
-        url=candidates[0];raw=get(url)
-    p=directory/"ambience.ogg";p.write_bytes(raw);ambient=decode(p,sr)
-    if not cached.exists():cached.write_bytes(raw)
-    records.append({"role":"ambience","download":url,"source":page,"creator":author,"license":"CC0-1.0","sha256":hashlib.sha256(raw).hexdigest()})
+    # Same licensed pack, no third-party ambient ZIP/URL required.
+    archive=archives["reemax"]
+    index={Path(n).name.lower():n for n in archive.namelist() if not n.startswith("__MACOSX/")}
+    parts=[]
+    for name in ("birds1.wav","birds2.wav","birds3.wav","birds4.wav","cricket1.wav"):
+        if name not in index:continue
+        member=index[name];raw=archive.read(member);p=directory/("ambient-"+name);p.write_bytes(raw)
+        parts.append(decode(p,sr))
+        records.append({"role":"ambience","pack":"reemax","file":member,"sha256":hashlib.sha256(raw).hexdigest()})
+    if not parts:raise RuntimeError("No validated bird ambience; archive files: "+str(sorted(index)))
+    ambient=np.concatenate(parts)
+    print("SFX roles verified:",{key:len(value) for key,value in bank.items()},"ambient seconds",len(ambient)/sr,flush=True)
     (directory.parent/"sfx-credits.json").write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding="utf8")
+    (directory.parent/"sfx-attribution.txt").write_text("Sound package from Heroes of Hawks Haven by Tuomo Untinen (Reemax) — CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ — https://opengameart.org/content/rpg-sound-package. Audio trimmed, looped, level-adjusted and mixed.\n50 RPG sound effects by Kenney — CC0 https://opengameart.org/content/50-rpg-sound-effects.\n",encoding="utf8")
     return bank,ambient
 def peak(a,level):
     return a*(level/max(float(np.max(np.abs(a))),1e-8))

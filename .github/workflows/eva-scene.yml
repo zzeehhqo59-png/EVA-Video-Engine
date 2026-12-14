@@ -89,6 +89,7 @@ jobs:
             output-scene/render-info.json
             output-scene/qa-report.json
             output-scene/diagnostics/sfx-credits.json
+            output-scene/diagnostics/sfx-attribution.txt
             output-scene/performance.json
           if-no-files-found: error
           retention-days: 7
