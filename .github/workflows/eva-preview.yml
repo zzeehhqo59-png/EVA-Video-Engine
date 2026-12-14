@@ -1,7 +1,7 @@
 name: EVA quick visual preview
 on:
   push:
-    branches: [eva-thai-tts-test]
+    branches: [eva-thai-tts-test, vivi-upgrade]
     paths: ['eva_scene/**','eva_core/**','.github/workflows/eva-preview.yml']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   visual:
-    if: github.ref == 'refs/heads/eva-thai-tts-test'
+    if: github.ref == 'refs/heads/eva-thai-tts-test' || github.ref == 'refs/heads/vivi-upgrade'
     runs-on: ubuntu-24.04
     timeout-minutes: 9
     steps:
@@ -43,6 +43,7 @@ jobs:
           python -m unittest discover -s eva_scene -p "test_environment.py" -v
           python -m unittest discover -s eva_scene -p "test_lighting.py" -v
           python -m unittest discover -s eva_scene -p "test_production.py" -v
+          python -m unittest discover -s eva_scene -p "test_motion_upgrade.py" -v
       - name: Render lighting, VFX and existing previews (no speech models)
         timeout-minutes: 2
         run: python -u eva_scene/render_scene.py --preview-only --output preview-output

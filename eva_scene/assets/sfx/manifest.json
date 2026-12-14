@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "note": "Only the files the renderer actually uses, byte-identical to the archive members (sha256). Builds read these offline; the archive download is a checksum-verified fallback only.",
+  "packs": {
+    "kenney": {
+      "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+      "source": "https://opengameart.org/content/50-rpg-sound-effects",
+      "creator": "Kenney",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "reemax": {
+      "download": "https://opengameart.org/sites/default/files/soundpack.zip",
+      "source": "https://opengameart.org/content/rpg-sound-package",
+      "creator": "Tuomo Untinen (Reemax), Heroes of Hawks Haven",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/"
+    }
+  },
+  "files": [
+    {
+      "path": "kenney/footstep00.ogg",
+      "pack": "kenney",
+      "member": "OGG/footstep00.ogg",
+      "sha256": "6fe61ef1fc3bcf0e253bf2eb64759db6cb69e2fe452f4d88cc597ecf78a3d601",
+      "bytes": 9475,
+      "roles": [
+        "step"
+      ]
+    },
+    {
+      "path": "kenney/footstep04.ogg",
+      "pack": "kenney",
+      "member": "OGG/footstep04.ogg",
+      "sha256": "fd264d72a7cd622b82abde202f4ed09fa7de95d34c36473ee938ce66cdf39830",
+      "bytes": 11303,
+      "roles": [
+        "step"
+      ]
+    },
+    {
+      "path": "kenney/footstep08.ogg",
+      "pack": "kenney",
+      "member": "OGG/footstep08.ogg",
+      "sha256": "668f14dc1254d0d0f33025e9c7dbcdf2c2f00462ed0e07fb8f099c1d711c1337",
+      "bytes": 9242,
+      "roles": [
+        "step"
+      ]
+    },
+    {
+      "path": "reemax/birds1.wav",
+      "pack": "reemax",
+      "member": "soundpack/Envinroment/birds1.wav",
+      "sha256": "7206c3a0878280d03ca5f2518de9458ffaf6c74cec7e7ded4e509ca5d08940d0",
+      "bytes": 453292,
+      "roles": [
+        "ambience"
+      ]
+    },
+    {
+      "path": "reemax/birds2.wav",
+      "pack": "reemax",
+      "member": "soundpack/Envinroment/birds2.wav",
+      "sha256": "fd4a5f1d37143baa3686f8e8b791ffe3446e1821632ab38ae062c43f54c2197e",
+      "bytes": 227798,
+      "roles": [
+        "ambience"
+      ]
+    },
+    {
+      "path": "reemax/birds3.wav",
+      "pack": "reemax",
+      "member": "soundpack/Envinroment/birds3.wav",
+      "sha256": "8a13fdb19e7ece6697eeb6f0d45d3778dff20b5f5bc73ee53ab035cee46e5026",
+      "bytes": 232490,
+      "roles": [
+        "ambience"
+      ]
+    },
+    {
+      "path": "reemax/birds4.wav",
+      "pack": "reemax",
+      "member": "soundpack/Envinroment/birds4.wav",
+      "sha256": "9202d8c13c2e477311d8db8221d9e6650a3bfd092608914403c5128b1e68959c",
+      "bytes": 369470,
+      "roles": [
+        "ambience"
+      ]
+    },
+    {
+      "path": "reemax/cricket1.wav",
+      "pack": "reemax",
+      "member": "soundpack/Envinroment/cricket1.wav",
+      "sha256": "a358108d47f47fa4d44829cadf7f949c43df20c5b1d1b8c4b0fd621f782241f2",
+      "bytes": 66234,
+      "roles": [
+        "ambience"
+      ]
+    },
+    {
+      "path": "reemax/frost.wav",
+      "pack": "reemax",
+      "member": "soundpack/spells/frost.wav",
+      "sha256": "82d0406e9f7c4a363a14389d50ae96046a2f75cef43d73d51a4811ba6e131d0a",
+      "bytes": 165510,
+      "roles": [
+        "magic"
+      ]
+    },
+    {
+      "path": "reemax/hit.wav",
+      "pack": "reemax",
+      "member": "soundpack/combat/hit.wav",
+      "sha256": "00d70b9d995dfe2b54fc05359f019b8bc4df49c64beb16a426eafc496f7109d8",
+      "bytes": 76964,
+      "roles": [
+        "impact"
+      ]
+    },
+    {
+      "path": "reemax/levelup.wav",
+      "pack": "reemax",
+      "member": "soundpack/spells/levelup.wav",
+      "sha256": "d7cd7948eeffeb70485eda6683a0134fbb2bd9a24371b99f266fd9929a8824ed",
+      "bytes": 553004,
+      "roles": [
+        "magic"
+      ]
+    },
+    {
+      "path": "reemax/picklock-fail.wav",
+      "pack": "reemax",
+      "member": "soundpack/inventory/picklock-fail.wav",
+      "sha256": "c4cde3ec9cabb45b38588f03e2f1ede24eb52fe8626f474ab9e97f6802df4673",
+      "bytes": 311188,
+      "roles": [
+        "comedy"
+      ]
+    },
+    {
+      "path": "reemax/ring.wav",
+      "pack": "reemax",
+      "member": "soundpack/inventory/ring.wav",
+      "sha256": "ec028582098fa8994e94f9b2b1ee286230c1e288302e944a0d02ab0756a8c2e8",
+      "bytes": 68794,
+      "roles": [
+        "bell",
+        "comedy"
+      ]
+    },
+    {
+      "path": "reemax/smith1.wav",
+      "pack": "reemax",
+      "member": "soundpack/Envinroment/smith1.wav",
+      "sha256": "020c0a70d5f4aacb212cc233ce7be4f7efd317eb5e4ac86a2bab6f284c82e2f9",
+      "bytes": 269466,
+      "roles": [
+        "impact"
+      ]
+    },
+    {
+      "path": "reemax/swing.wav",
+      "pack": "reemax",
+      "member": "soundpack/combat/swing.wav",
+      "sha256": "9428987cbed3903cfbaeb187ec2c57cb2d49ac382afa3eb24cb9f8a93e13eb65",
+      "bytes": 38306,
+      "roles": [
+        "whoosh"
+      ]
+    },
+    {
+      "path": "reemax/teleport.wav",
+      "pack": "reemax",
+      "member": "soundpack/spells/teleport.wav",
+      "sha256": "753eaea4e6d7b4a32b8105cf48424ed2d1eedc2ccad3097cf5df7d5a06185e86",
+      "bytes": 194926,
+      "roles": [
+        "magic"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-"""Download attributed free sound packs and mix curated effects; no synth fallback."""
+"""Load vendored, checksum-verified free sound effects and mix them; no synth fallback.
+Archive download remains only as a checksum-verified fallback."""
 import hashlib, io, json, re, subprocess, urllib.request, zipfile, os, html
 from urllib.parse import urljoin, unquote, urlparse
 from pathlib import Path
@@ -62,42 +63,59 @@ def decode(path,sr):
     a=np.frombuffer(subprocess.check_output(["ffmpeg","-v","error","-i",str(path),"-ac","1","-ar",str(sr),"-f","f32le","-"],timeout=30),dtype="<f4").copy()
     if len(a)<sr*.04 or not np.isfinite(a).all() or np.max(np.abs(a))<.002:raise ValueError("Invalid SFX "+str(path))
     return a
+VENDOR=Path(__file__).resolve().with_name("assets")/"sfx"
+def load_manifest():
+    m=json.loads((VENDOR/"manifest.json").read_text(encoding="utf8"))
+    if m.get("version")!=1:raise ValueError("Unsupported SFX manifest")
+    return m
+def member_bytes(entry,archives,manifest):
+    """Vendored file first (sha256-checked). Archive download only as a fallback,
+    and the downloaded member must match the same checksum. EVA_SFX_OFFLINE=1
+    forbids the fallback entirely."""
+    p=VENDOR/entry["path"]
+    if p.exists():
+        raw=p.read_bytes()
+        if hashlib.sha256(raw).hexdigest()==entry["sha256"]:return raw,"vendored"
+        print("SFX checksum mismatch, ignoring vendored copy:",entry["path"],flush=True)
+    if os.getenv("EVA_SFX_OFFLINE")=="1":raise RuntimeError("Vendored SFX missing or corrupt and offline mode is on: "+entry["path"])
+    key=entry["pack"]
+    if key not in archives:
+        pack=manifest["packs"][key]
+        raw,_=archive_bytes(key,pack["download"],pack["source"]);archives[key]=zipfile.ZipFile(io.BytesIO(raw))
+    raw=archives[key].read(entry["member"])
+    if hashlib.sha256(raw).hexdigest()!=entry["sha256"]:raise RuntimeError("Downloaded SFX checksum mismatch: "+entry["member"])
+    return raw,"download"
 def prepare(directory,sr):
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
-    records=[]; archives={};bank={}
-    for key,(url,page,author,license_id) in PACKS.items():
-        raw,url=archive_bytes(key,url,page);archives[key]=zipfile.ZipFile(io.BytesIO(raw))
-        records.append({"pack":key,"download":url,"source":page,"creator":author,"license":license_id,"license_url":"https://creativecommons.org/licenses/by/3.0/" if license_id=="CC-BY-3.0" else "https://creativecommons.org/publicdomain/zero/1.0/","sha256":hashlib.sha256(raw).hexdigest()})
-        print("SFX archive validated:",key, len(archives[key].namelist()),"members",flush=True)
+    manifest=load_manifest();archives={};bank={};origins={}
+    byname={(e["pack"],Path(e["path"]).name.lower()):e for e in manifest["files"]}
+    records=[{"pack":k,**v} for k,v in manifest["packs"].items()]
     for role,(pack,names) in CHOICES.items():
-        archive=archives[pack]
-        index={Path(n).name.lower():n for n in archive.namelist() if not n.startswith("__MACOSX/")}
         bank[role]=[]
-        if role=="step" and not any(name.lower() in index for name in names):
-            names=tuple(sorted(n for n in index if re.fullmatch(r"(?:footstep|step)[ _-]*\d+\.(?:ogg|wav)",n)))[:3]
         for name in names:
-            if name.lower() not in index:continue
-            member=index[name.lower()];raw=archive.read(member);p=directory/(role+"-"+Path(member).name);p.write_bytes(raw)
+            entry=byname.get((pack,name.lower()))
+            if entry is None:continue
+            raw,origin=member_bytes(entry,archives,manifest);origins[origin]=origins.get(origin,0)+1
+            p=directory/(role+"-"+Path(entry["path"]).name);p.write_bytes(raw)
             a=decode(p,sr)
             active=np.flatnonzero(np.abs(a)>.012*np.max(np.abs(a)))
             if len(active):a=a[max(0,active[0]-sr//100):min(len(a),active[-1]+sr//20)]
             if len(a)<sr*.04:raise ValueError("SFX too short")
             a=a.astype(np.float32);a*=np.minimum(np.arange(len(a))/max(1,sr*.005),1);a*=np.minimum((len(a)-1-np.arange(len(a)))/max(1,sr*.015),1)
             bank[role].append(a)
-            records.append({"role":role,"pack":pack,"file":member,"sha256":hashlib.sha256(raw).hexdigest()})
-        if not bank[role]:raise RuntimeError("No verified audio for "+role+"; archive files: "+str(sorted(index)[:150]))
-    # Same licensed pack, no third-party ambient ZIP/URL required.
-    archive=archives["reemax"]
-    index={Path(n).name.lower():n for n in archive.namelist() if not n.startswith("__MACOSX/")}
+            records.append({"role":role,"pack":pack,"file":entry["member"],"sha256":entry["sha256"],"origin":origin})
+        if not bank[role]:raise RuntimeError("No verified audio for "+role)
     parts=[]
     for name in ("birds1.wav","birds2.wav","birds3.wav","birds4.wav","cricket1.wav"):
-        if name not in index:continue
-        member=index[name];raw=archive.read(member);p=directory/("ambient-"+name);p.write_bytes(raw)
+        entry=byname.get(("reemax",name))
+        if entry is None:continue
+        raw,origin=member_bytes(entry,archives,manifest);origins[origin]=origins.get(origin,0)+1
+        p=directory/("ambient-"+name);p.write_bytes(raw)
         parts.append(decode(p,sr))
-        records.append({"role":"ambience","pack":"reemax","file":member,"sha256":hashlib.sha256(raw).hexdigest()})
-    if not parts:raise RuntimeError("No validated bird ambience; archive files: "+str(sorted(index)))
+        records.append({"role":"ambience","pack":"reemax","file":entry["member"],"sha256":entry["sha256"],"origin":origin})
+    if not parts:raise RuntimeError("No validated bird ambience")
     ambient=np.concatenate(parts)
-    print("SFX roles verified:",{key:len(value) for key,value in bank.items()},"ambient seconds",len(ambient)/sr,flush=True)
+    print("SFX roles verified:",{key:len(value) for key,value in bank.items()},"ambient seconds",len(ambient)/sr,"sources",origins,flush=True)
     (directory.parent/"sfx-credits.json").write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding="utf8")
     (directory.parent/"sfx-attribution.txt").write_text("Sound package from Heroes of Hawks Haven by Tuomo Untinen (Reemax) — CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ — https://opengameart.org/content/rpg-sound-package. Audio trimmed, looped, level-adjusted and mixed.\n50 RPG sound effects by Kenney — CC0 https://opengameart.org/content/50-rpg-sound-effects.\n",encoding="utf8")
     return bank,ambient
@@ -121,7 +139,7 @@ def mix(voice,events,bank,ambient,sr):
         role=e["asset"];a=peak(bank[role][i%len(bank[role])],levels[role])
         at=int(e["sample"]);m=min(n-at,len(a))
         if at<0 or m<=0:raise ValueError("SFX outside timeline")
-        pan={"step":-.25,"whoosh":.30,"impact":-.15,"bell":0,"magic":0,"comedy":0}[role]
+        pan=e.get("pan",{"step":-.25,"whoosh":.30,"impact":-.15,"bell":0,"magic":0,"comedy":0}[role])
         fx[at:at+m,0]+=a[:m]*(1-pan);fx[at:at+m,1]+=a[:m]*(1+pan)
         e["played_samples"]=m
     v=np.asarray(voice,dtype=np.float64)
@@ -129,7 +147,8 @@ def mix(voice,events,bank,ambient,sr):
     if not active.any():raise ValueError("Silent narration")
     v*=min(3.,.14/max(float(np.sqrt(np.mean(v[active]**2))),1e-9))
     env=maximum_filter1d(np.abs(v),size=max(1,int(.14*sr)))
-    duck=uniform_filter1d(np.where(env>.018,.14,1.),size=max(1,int(.10*sr)))
+    # Effects stay audible under speech (was .14, which buried footsteps and swings).
+    duck=uniform_filter1d(np.where(env>.018,.32,1.),size=max(1,int(.10*sr)))
     combined=v[:,None]+bed[:,None]*np.where(env>.018,.24,.7)[:,None]+fx*duck[:,None]
     combined*=min(1.,.85/max(float(np.max(np.abs(combined))),1e-9))
     return bed,fx,combined.astype(np.float32)

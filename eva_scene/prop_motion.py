@@ -55,7 +55,7 @@ class View:
         return (CANVAS[0]-1-x if self.face<0 else x,p[1]-oy-self.gait[4])
     def vector(self,v):return (v[0]*self.face,v[1])
     def hand(self,slot):
-        *_,p,a=arm_joints(side_of(slot),self.pose,self.tick,self.speaking)
+        *_,p,a=arm_joints(side_of(slot),self.pose,self.tick,self.speaking,self.gait)
         return self.world(p)
     def resolve_hand(self,slot,p):
         *_,hand,_=reach_joints(side_of(slot),self.local(p))
@@ -65,7 +65,7 @@ def sheath_axis(view):return view.vector((.28,math.sqrt(1-.28**2)))
 def sheath_mouth(view,slot):return view.world(SLOTS[slot])
 def sheath_grip(view,slot):return plus(sheath_mouth(view,slot),sheath_axis(view),-11)
 def hand_axis(view,slot):
-    *_,a=arm_joints(side_of(slot),view.pose,view.tick,view.speaking)
+    *_,a=arm_joints(side_of(slot),view.pose,view.tick,view.speaking,view.gait)
     return view.vector((math.sin(a),-math.cos(a)))
 
 class Layout:
@@ -98,7 +98,8 @@ class Layout:
                 position=sheath_grip(v,l["slot"]);axis=sheath_axis(v)
             else:visible=0.
         elif is_hand(loc) and kind=="sword":axis=hand_axis(self.views[loc["ref"]],loc["slot"])
-        return {"kind":kind,"p":position,"axis":axis,"visibility":visible,"location":loc}
+        extend=0. if loc["kind"]=="container" else 1.
+        return {"kind":kind,"p":position,"axis":axis,"visibility":visible,"location":loc,"extend":extend}
     def set_hand(self,loc,p):
         if not is_hand(loc):return p
         v=self.views[loc["ref"]];actual=v.resolve_hand(loc["slot"],p)
@@ -124,8 +125,10 @@ class Layout:
             direction=(math.cos(angle),math.sin(angle))
         actual=self.set_hand(hand,hand_pos)
         if u>=.22:position=actual
+        self.extend=clamp((u-.22)/.54)
         return position,direction,1.
     def animate(self,t):
+        self.extend=1.
         p=self.props[t["prop"]];src=t["source"];dst=t["target"];u=t["progress"]
         a=self.rest({**p,"location":src});b=self.rest({**p,"location":dst})
         if t["action"] in ("draw","sheathe") and p["kind"]=="sword":
@@ -157,16 +160,25 @@ class Layout:
             q=smooth(u);pos=lerp(a["p"],b["p"],q);axis=unit(lerp(a["axis"],b["axis"],q));visibility=1.
             if is_hand(src) and u<.35:self.set_hand(src,lerp(a["p"],pos,clamp(u/.35)))
             if is_hand(dst) and u>.65:pos=self.set_hand(dst,pos)
-        self.items[p["id"]]={"kind":p["kind"],"p":pos,"axis":axis,"visibility":visibility,"location":src}
+        extend=getattr(self,"extend",1.)
+        self.items[p["id"]]={"kind":p["kind"],"p":pos,"axis":axis,"visibility":visibility,"location":src,"extend":extend}
 
-def sword(d,p,axis):
-    n=(-axis[1],axis[0])
+BLADE_SHEATHED=66
+BLADE_DRAWN=118
+def sword(d,p,axis,extend=1.):
+    """Readable jian: long tapered blade, dark contrast outline, bright edge, wide guard.
+    extend 0..1 grows the blade from its sheathed length so nothing pokes out of the
+    scabbard while it is stored or being drawn."""
+    n=(-axis[1],axis[0]);L=BLADE_SHEATHED+(BLADE_DRAWN-BLADE_SHEATHED)*max(0.,min(1.,extend))
     def q(u,v=0):return plus(plus(p,axis,u),n,v)
-    d.line((q(-14),q(12)),fill=INK,width=10);d.line((q(-13),q(9)),fill="#87554a",width=6)
-    d.polygon([q(12,-6),q(69,-5),q(78),q(69,5),q(12,6)],fill="#e9f3f6",outline=INK,width=2)
-    d.line((q(13),q(74)),fill="#99bbc9",width=2)
-    d.line((q(9,-13),q(9,13)),fill=INK,width=8);d.line((q(9,-13),q(9,13)),fill=GOLD,width=4)
-    x,y=q(-14);d.ellipse((x-4,y-4,x+4,y+4),fill=GOLD,outline=INK)
+    d.line((q(-17),q(12)),fill=INK,width=12);d.line((q(-16),q(10)),fill="#8a4a3c",width=7)
+    for u in (-10,-4,2):d.line((q(u,-3),q(u+3,3)),fill="#d9b06a",width=2)
+    blade=[q(12,-7),q(L,-5.5),q(L+12),q(L,5.5),q(12,7)]
+    d.polygon(blade,fill="#f3f9fb",outline=INK,width=3)
+    d.polygon([q(13,0),q(L,0),q(L+10),q(L,5),q(13,6)],fill="#a9c8d6")
+    d.line((q(14,-3.5),q(L+4,-2)),fill="#ffffff",width=2)
+    d.line((q(10,-18),q(10,18)),fill=INK,width=13);d.line((q(10,-17),q(10,17)),fill=GOLD,width=8)
+    x,y=q(-18);d.ellipse((x-6,y-6,x+6,y+6),fill=GOLD,outline=INK,width=2)
 
 def container(d,item,view):
     kind=item["kind"];x,y=item["p"];loc=item["location"]
@@ -193,7 +205,7 @@ def small_prop(d,item):
         d.line((x,y-h+5*s,x,y+h-4*s),fill="#8e805e",width=1)
     elif item["kind"]=="medicine":
         r=7*s;d.ellipse((x-r,y-r,x+r,y+r),fill="#eabf69",outline=INK,width=2)
-    elif item["kind"]=="sword":sword(d,(x,y),item["axis"])
+    elif item["kind"]=="sword":sword(d,(x,y),item["axis"],item.get("extend",1.))
 
 def draw_cast(im,snapshot,views,sprite,shadows=True):
     views=[View(**{**v.__dict__,"altitude":snapshot["actors"][v.actor]["altitude"]}) for v in views]

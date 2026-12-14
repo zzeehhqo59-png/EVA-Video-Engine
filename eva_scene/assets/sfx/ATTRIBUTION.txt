@@ -1,0 +1,13 @@
+Sound effects vendored for EVA Video Engine (unmodified source files; the renderer
+trims, loops, level-adjusts and mixes them at build time).
+
+reemax/*  — "RPG Sound Package" from Heroes of Hawks Haven by Tuomo Untinen (Reemax)
+            License: CC BY 3.0  https://creativecommons.org/licenses/by/3.0/
+            Source:  https://opengameart.org/content/rpg-sound-package
+            Attribution is required and is shown in the film's end credits.
+
+kenney/*  — "50 RPG sound effects" by Kenney (www.kenney.nl)
+            License: CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+            Source:  https://opengameart.org/content/50-rpg-sound-effects
+
+Per-file SHA-256 checksums: manifest.json
