@@ -19,7 +19,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,6 +30,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
           python -m pip install pillow numpy scipy faster-whisper 'PyThaiTTS==1.0.0' soundfile
+      - name: Compile Python scripts and check dependencies
+        run: |
+          python -m py_compile eva_video/render_nile.py eva_video/verify_audio.py
+          python -c 'import faster_whisper, scipy, pythaitts'
       - name: Generate narration and render MP4
         env:
           EVA_VOICE: ${{ inputs.voice || 'thai_som' }}

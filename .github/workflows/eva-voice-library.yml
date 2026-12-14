@@ -9,7 +9,7 @@ permissions:
 jobs:
   audition:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -36,10 +36,11 @@ jobs:
           sudo apt-get install -y ffmpeg
           python -m pip install 'PyThaiTTS==1.0.0' soundfile numpy
           if [ "$ENGINE" = "vachana" ]; then
-            python -m pip install vachanatts
-            python -c 'import vachanatts'
+            python -m pip install 'vachanatts==0.0.7' requests huggingface_hub tqdm
+            python -c 'import requests, vachanatts, onnxruntime, pythainlp, ssg'
+            python -m pip check
           fi
-          ffmpeg -version | head -n 1
+          ffmpeg -version
           python -c 'import pythaitts, soundfile, numpy'
       - name: Produce and validate audition
         run: |

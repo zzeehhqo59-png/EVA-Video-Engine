@@ -37,29 +37,35 @@ def voice_clips(tmp,voice,qa):
         raise ValueError('This workflow is locked to the requested Thai Som voice')
     model=TTS(pretrained='fastthaig2p')
     out=[]
+    split={
+        0:['คุณรู้หรือไม่ จระเข้แม่น้ำไนล์'],
+        1:['ตัวโตมันจะตัวโตกว่าตัวเล็ก'],
+        2:['ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต'],
+        3:['และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น','มันก็จะตัวโตเท่ากับตัวโตเอง'],
+        4:['อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ','เพื่อที่เขาจะไม่พลาดความรู้ใหม่ ใหม่'],
+    }
     for i,(_,_,_,phrase) in enumerate(SCENES):
-        # Separate short clauses; the last sentence gets its own check.
-        chunks={
-            0:['คุณรู้หรือไม่','จระเข้แม่น้ำไนล์'],
-            1:['ตัวโตมันจะตัวโตกว่าตัวเล็ก'],
-            2:['ส่วนตัวเล็กนั้น มันจะเล็กกว่าตัวโต'],
-            3:['และเมื่อไหร่ที่ตัวเล็กมันโตขึ้น','มันก็จะตัวโตเท่ากับตัวโตเอง'],
-            4:['อย่าลืมแชร์คลิปนี้กับเพื่อนของคุณ','เพื่อที่เขาจะไม่พลาดความรู้ใหม่ ใหม่'],
-        }[i]
-        parts=[]
-        for j,chunk in enumerate(chunks):
-            for attempt in range(2):
+        # ASR gets complete scene context rather than isolated short phrases.
+        for attempt in range(3):
+            chunks=[phrase] if attempt<2 else split[i]
+            parts=[]
+            for j,chunk in enumerate(chunks):
                 p=tmp/f'som-{i}-{j}-{attempt}.wav'
                 model.tts(chunk,filename=str(p),speaker_idx='thai_som')
                 a=read_audio(p)
-                if len(a)>SR*20:raise ValueError('Unexpectedly long speech')
-                if qa.check(a,chunk,f'source-{i+1}-{j+1}-try{attempt+1}'):
-                    break
-            else:
-                raise RuntimeError(f'TTS failed speech verification for scene {i+1}, phrase {j+1}')
-            parts.append(a)
-            if j<len(chunks)-1:parts.append(np.zeros(int(.16*SR),dtype=np.float32))
-        out.append(np.concatenate(parts))
+                if len(a)>SR*20:
+                    raise ValueError('Unexpectedly long speech')
+                parts.append(a)
+                if j<len(chunks)-1:
+                    parts.append(np.zeros(int(.16*SR),dtype=np.float32))
+            audio=np.concatenate(parts)
+            if qa.check(audio,phrase,f'source-scene-{i+1}-try{attempt+1}'):
+                out.append(audio)
+                break
+        else:
+            reason=f'TTS failed scene verification for scene {i+1} after three attempts'
+            qa.fail(reason)
+            raise RuntimeError(reason)
     return voice,out
 @lru_cache(None)
 def font(n,k='b'):

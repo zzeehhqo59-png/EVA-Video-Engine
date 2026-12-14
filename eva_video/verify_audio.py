@@ -23,15 +23,15 @@ def edit(a,b):
 class VoiceQA:
     def __init__(self,output,sr):
         self.output=Path(output);self.sr=sr
-        self.report={'status':'in_progress','model':'faster-whisper small (multilingual)','checks':[],'limitations':'ASR is an estimate, not a guarantee of exact pronunciation or completeness.'}
+        self.report={'status':'in_progress','model':'faster-whisper medium (multilingual)','checks':[],'limitations':'ASR is an estimate, not a guarantee of exact pronunciation or completeness.'}
         self.save()
-        self.model=WhisperModel('small',device='cpu',compute_type='int8',cpu_threads=4)
+        self.model=WhisperModel('medium',device='cpu',compute_type='int8',cpu_threads=4)
     def save(self):
         (self.output/'qa-report.json').write_text(json.dumps(self.report,ensure_ascii=False,indent=2),encoding='utf8')
     def check(self,a,expected,label):
         from scipy.signal import resample_poly
         x=resample_poly(np.asarray(a,dtype=np.float32),2,3) if self.sr==24000 else a
-        segments,_=self.model.transcribe(x,language='th',beam_size=5,temperature=0,condition_on_previous_text=False,vad_filter=False)
+        segments,_=self.model.transcribe(x,language='th',beam_size=5,temperature=0,condition_on_previous_text=False,vad_filter=False,word_timestamps=True)
         actual=' '.join(s.text for s in segments)
         e,b=norm(expected),norm(actual)
         cer=edit(e,b)/max(1,len(e))
@@ -44,6 +44,10 @@ class VoiceQA:
         self.report['checks'].append(result);self.save()
         print(json.dumps(result,ensure_ascii=False),flush=True)
         return ok
+    def fail(self,reason):
+        self.report['status']='failed'
+        self.report['failure_reason']=str(reason)
+        self.save()
     def verify_video(self,path,info,total,windows,phrases,reference):
         streams={s['codec_type']:s for s in info['streams']}
         vd=float(streams['video']['duration']);ad=float(streams['audio']['duration'])
