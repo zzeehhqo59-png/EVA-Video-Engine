@@ -1,0 +1,43 @@
+name: Eva complete narrated video
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['eva_video/**', '.github/workflows/eva-video.yml']
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: Thai voice for the narration
+        type: choice
+        options:
+          - th-TH-NiwatNeural
+          - th-TH-PremwadeeNeural
+          - paradee
+        default: th-TH-NiwatNeural
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install rendering tools and Thai fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
+          python -m pip install pillow numpy edge-tts
+          python -m pip install 'PyThaiTTS==1.0.0' soundfile || echo 'Offline fallback installation failed; Edge-TTS may still work.'
+      - name: Generate narration and render MP4
+        env:
+          EVA_VOICE: ${{ inputs.voice || 'th-TH-NiwatNeural' }}
+        run: python eva_video/render_nile.py --voice "$EVA_VOICE" --output output
+      - name: Verify and upload complete video
+        uses: actions/upload-artifact@v4
+        with:
+          name: eva-nile-complete-video
+          path: output/
+          if-no-files-found: error
+          retention-days: 7
