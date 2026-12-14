@@ -2,7 +2,6 @@
 import json, os, re, subprocess, unicodedata
 from pathlib import Path
 import numpy as np
-from faster_whisper import WhisperModel
 from audio_integrity import physical_check
 
 def norm(text):
@@ -26,10 +25,13 @@ class VoiceQA:
         self.output=Path(output);self.sr=sr
         self.report={'status':'in_progress','model':'faster-whisper medium (multilingual)','checks':[],'limitations':'ASR is an estimate, not a guarantee of exact pronunciation or completeness.'}
         self.save()
-        self.model=WhisperModel('medium',device='cpu',compute_type='int8',cpu_threads=4)
+        self.model=None
     def save(self):
         (self.output/'qa-report.json').write_text(json.dumps(self.report,ensure_ascii=False,indent=2),encoding='utf8')
     def check(self,a,expected,label):
+        if self.model is None:
+            from faster_whisper import WhisperModel
+            self.model=WhisperModel('medium',device='cpu',compute_type='int8',cpu_threads=4)
         from scipy.signal import resample_poly
         x=resample_poly(np.asarray(a,dtype=np.float32),2,3) if self.sr==24000 else a
         segments,_=self.model.transcribe(x,language='th',beam_size=5,temperature=0,condition_on_previous_text=False,vad_filter=False,word_timestamps=True)

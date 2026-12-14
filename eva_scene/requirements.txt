@@ -1,0 +1,6 @@
+pillow
+numpy
+scipy
+soundfile
+faster-whisper
+PyThaiTTS==1.0.0

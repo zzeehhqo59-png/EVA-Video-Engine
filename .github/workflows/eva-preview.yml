@@ -1,0 +1,45 @@
+name: EVA quick visual preview
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['eva_scene/**','eva_core/**','.github/workflows/eva-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eva-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/eva-thai-tts-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: zzeehhqo59-png/EVA-Video-Engine
+          ref: ${{ github.sha }}
+      - name: Test standard-library core
+        run: python3 -m unittest discover -s eva_core -p 'test_*.py'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: eva_scene/preview-requirements.txt
+      - name: Prepare preview dependencies only
+        timeout-minutes: 4
+        run: |
+          if ! command -v fc-query || ! test -f /usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf; then
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 update
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 install -y --no-install-recommends fontconfig fonts-noto-core fonts-dejavu-core
+          fi
+          python -m pip install --disable-pip-version-check --timeout 25 --retries 1 -r eva_scene/preview-requirements.txt
+      - name: Render walking, sword and subtitle previews (no speech models)
+        timeout-minutes: 2
+        run: python -u eva_scene/render_scene.py --preview-only --output preview-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eva-visual-preview-not-final
+          path: preview-output/
+          if-no-files-found: error
+          retention-days: 7

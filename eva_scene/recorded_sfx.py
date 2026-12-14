@@ -1,5 +1,6 @@
 """Download original CC0 packs and mix curated recordings; no synth fallback."""
-import hashlib, io, json, re, subprocess, urllib.request, zipfile
+import hashlib, io, json, re, subprocess, urllib.request, zipfile, os, html
+from urllib.parse import urljoin, unquote, urlparse
 from pathlib import Path
 import numpy as np
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
@@ -21,19 +22,53 @@ CHOICES={
 AMBIENCE=("https://opengameart.org/sites/default/files/Birds%20and%20Wind%20-%20Ambient.ogg","https://opengameart.org/content/birds-and-wind-ambient-birds-wind-and-synth","Spring Spring (bird recordings: isaiah658, syncopika, pauliuw)")
 def get(url):
     req=urllib.request.Request(url,headers={"User-Agent":"EVA-Video/1.0 (CC0 audio asset retrieval)"})
-    with urllib.request.urlopen(req,timeout=60) as r:
+    with urllib.request.urlopen(req,timeout=20) as r:
         data=r.read(70*1024*1024+1)
     if len(data)>70*1024*1024:raise ValueError("Asset too large")
     return data
+def archive_bytes(key,url,page):
+    """Cache validated ZIPs; discover current official URL if old URL is stale."""
+    cache=Path(os.getenv("EVA_SFX_CACHE",".eva-cache/sfx"));cache.mkdir(parents=True,exist_ok=True)
+    path=cache/(key+"-"+hashlib.sha256(page.encode()).hexdigest()[:12]+".zip")
+    origin=path.with_suffix(".url")
+    if path.exists() and origin.exists():
+        raw=path.read_bytes()
+        if zipfile.is_zipfile(io.BytesIO(raw)):return raw,origin.read_text().strip()
+        path.unlink()
+    candidates=[url];errors=[]
+    for candidate in candidates:
+        try:
+            print("SFX download:",key,candidate,flush=True)
+            raw=get(candidate)
+            if not zipfile.is_zipfile(io.BytesIO(raw)):raise ValueError("Response is not ZIP")
+            path.write_bytes(raw);origin.write_text(candidate)
+            return raw,candidate
+        except Exception as ex:errors.append(f"{candidate}: {ex}")
+        if candidate==url:
+            try:
+                markup=get(page).decode("utf8","replace")
+                links=re.findall(r"""(?:href|data-url|data-download)\s*=\s*["']([^"']+)["']""",markup,re.I)
+                for link in links:
+                    full=urljoin(page,html.unescape(link))
+                    p=urlparse(full)
+                    if p.scheme=="https" and p.hostname==urlparse(page).hostname and unquote(p.path).lower().endswith(".zip") and full not in candidates:
+                        candidates.append(full)
+                # A known mirror of Kenney's same CC0 RPG pack.
+                if key=="kenney":
+                    candidates.append("https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip")
+            except Exception as ex:errors.append(f"{page}: {ex}")
+        if len(candidates)>8:del candidates[8:]
+    raise RuntimeError("SFX preflight failed for "+key+": "+"; ".join(errors))
+
 def decode(path,sr):
-    a=np.frombuffer(subprocess.check_output(["ffmpeg","-v","error","-i",str(path),"-ac","1","-ar",str(sr),"-f","f32le","-"]),dtype="<f4").copy()
+    a=np.frombuffer(subprocess.check_output(["ffmpeg","-v","error","-i",str(path),"-ac","1","-ar",str(sr),"-f","f32le","-"],timeout=30),dtype="<f4").copy()
     if len(a)<sr*.04 or not np.isfinite(a).all() or np.max(np.abs(a))<.002:raise ValueError("Invalid SFX "+str(path))
     return a
 def prepare(directory,sr):
     directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
     records=[]; archives={};bank={}
     for key,(url,page,author) in PACKS.items():
-        raw=get(url);archives[key]=zipfile.ZipFile(io.BytesIO(raw))
+        raw,url=archive_bytes(key,url,page);archives[key]=zipfile.ZipFile(io.BytesIO(raw))
         records.append({"pack":key,"download":url,"source":page,"creator":author,"license":"CC0-1.0","sha256":hashlib.sha256(raw).hexdigest()})
     for role,(pack,names) in CHOICES.items():
         archive=archives[pack]
@@ -51,7 +86,9 @@ def prepare(directory,sr):
             records.append({"role":role,"pack":pack,"file":member,"sha256":hashlib.sha256(raw).hexdigest()})
         if not bank[role]:raise RuntimeError("No verified audio for "+role+"; archive files: "+str(sorted(index)[:150]))
     url,page,author=AMBIENCE
-    try:raw=get(url)
+    cache=Path(os.getenv("EVA_SFX_CACHE",".eva-cache/sfx"));cache.mkdir(parents=True,exist_ok=True)
+    cached=cache/"ambience.ogg"
+    try:raw=cached.read_bytes() if cached.exists() else get(url)
     except Exception:
         # Resolve original file link from the source page, not an unrelated substitute.
         from urllib.parse import urljoin, unquote
@@ -60,6 +97,7 @@ def prepare(directory,sr):
         if not candidates:raise RuntimeError("CC0 ambience file unavailable")
         url=candidates[0];raw=get(url)
     p=directory/"ambience.ogg";p.write_bytes(raw);ambient=decode(p,sr)
+    if not cached.exists():cached.write_bytes(raw)
     records.append({"role":"ambience","download":url,"source":page,"creator":author,"license":"CC0-1.0","sha256":hashlib.sha256(raw).hexdigest()})
     (directory.parent/"sfx-credits.json").write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding="utf8")
     return bank,ambient

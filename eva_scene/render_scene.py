@@ -1,16 +1,13 @@
 """Original code-only animated 180-second proof of concept, no image assets."""
-import argparse, json, math, subprocess, sys, tempfile, bisect
+import argparse, json, math, subprocess, sys, tempfile, bisect, time, os
 from pathlib import Path
 from functools import lru_cache
 import numpy as np
-import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont, features
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_video"))
 from voice_registry import synthesize, validate_manifest
-from recorded_sfx import prepare, mix
 from arm_rig import CANVAS, ORIGIN, draw_arm
 from walk_rig import travel, draw_leg, REST
-from verify_audio import VoiceQA
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"eva_core"))
 from text_guard import subtitle, select_font
 
@@ -220,28 +217,65 @@ def save_walk_preview(diag):
     frames[0].save(diag/"walk-preview.gif",save_all=True,append_images=frames[1:],duration=42,loop=0,disposal=2)
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--output",default="output-scene");ap.add_argument("--preview-only",action="store_true");args=ap.parse_args()
+    clock=time.monotonic(); timings={}
+    def mark(stage):
+        timings[stage]=round(time.monotonic()-clock,2);print(json.dumps({"stage":stage,"elapsed_seconds":timings[stage]}),flush=True)
     out=Path(args.output);out.mkdir(parents=True,exist_ok=True);diag=out/"diagnostics";diag.mkdir(exist_ok=True)
-    save_walk_preview(diag)
     doc=validate_manifest(json.loads(Path(__file__).with_name("scene.json").read_text(encoding="utf8")))
     if not features.check_feature("raqm"):raise RuntimeError("RAQM required")
     validate_text_assets(doc)
+    mark("glyph-preflight")
+    if args.preview_only:
+        save_walk_preview(diag)
+        sheet=Image.new("RGB",(1040,760),"#e1d3b1")
+        for i,(role,face,pose,tick) in enumerate([("hero",1,"idle",0),("girl",-1,"ready",0),("girl",1,"attack",6),("girl",-1,"attack",18)]):
+            sp=sprite(role,face,pose,False,False,False,tick,False,REST)
+            sheet.paste(sp,((i%2)*520,(i//2)*380),sp)
+        sheet.save(out/"rig-preview.png")
+        subtitle_sheet=Image.new("RGB",(1280,180),"#17272e");d=ImageDraw.Draw(subtitle_sheet)
+        sample=doc["scenes"][0]["dialogue"][0]
+        text(d,(640,90),subtitle(NAMES[sample["character"]],sample["display_text"]),32,"#f8eed8")
+        subtitle_sheet.save(out/"subtitle-preview.png")
+        mark("visual-preview")
+        savej(out/"preview-info.json",{"status":"preview_only","no_audio":True,"timings":timings})
+        return
+    import soundfile as sf
+    from recorded_sfx import prepare, mix
+    from verify_audio import VoiceQA
+    from speech_cache import SpeechCache,cache_key
+    # Fail before loading TTS/Whisper if external audio assets are unavailable.
+    mark("sfx-preflight-start")
+    bank,ambient=prepare(diag/"source-sfx",SR)
+    mark("sfx-preflight-complete")
     lines=[];cues=[]
     for scene in doc["scenes"]:
         for line in scene["dialogue"]:lines.append(dict(line,beat=scene["id"],voice=doc["characters"][line["character"]]))
         cues.extend(scene["sfx"])
     qa=VoiceQA(out,SR);clips=[];source_ok=True
+    cache=SpeechCache(os.getenv("EVA_SPEECH_CACHE",".eva-cache/speech"))
+    mark("source-speech-start")
     with tempfile.TemporaryDirectory() as td:
         for line in lines:
-            a=None;passed=False
-            for attempt in range(3):
-                p=Path(td)/f"{line['id']}-{attempt}.wav"
-                synthesize(line["spoken_text"],line["voice"],p)
-                a=decode(p)
-                sf.write(diag/f"{line['id']}-try{attempt+1}.wav",a,SR,subtype="PCM_16")
-                if qa.check(a,line["spoken_text"],f"source-{line['id']}-try{attempt+1}"):passed=True;break
-            if not passed:source_ok=False
+            key=cache_key(line["spoken_text"],line["voice"],SR)
+            a=cache.load(key,SR);passed=False
+            if a is not None:
+                passed=qa.check(a,line["spoken_text"],f"source-{line['id']}-cache")
+                if not passed:cache.invalidate(key)
+            if not passed:
+                for attempt in range(3):
+                    p=Path(td)/f"{line['id']}-{attempt}.wav"
+                    synthesize(line["spoken_text"],line["voice"],p)
+                    a=decode(p)
+                    sf.write(diag/f"{line['id']}-try{attempt+1}.wav",a,SR,subtype="PCM_16")
+                    if qa.check(a,line["spoken_text"],f"source-{line['id']}-try{attempt+1}"):
+                        passed=True;cache.save(key,a);break
+            if not passed:
+                qa.fail("Source speech failed: "+line["id"])
+                raise RuntimeError("Source QA failed; stopping before render")
             clips.append(a)
+    mark("source-speech-complete")
+    qa.report["cache"]={"speech_hits":cache.hits,"speech_misses":cache.misses,"source_asr_rechecked":True};qa.save()
     action_ids={c["after_line"] for c in cues}
     samples,ends=allocate(clips,[x["weight"] for x in lines],{i for i,l in enumerate(lines) if l["id"] in action_ids});starts=[x//UNIT for x in samples]
     total=ends[-1]/FPS; n=ends[-1]*UNIT;voice=np.zeros(n,np.float32);windows=[]
@@ -250,14 +284,15 @@ def main():
         windows.append((pos/SR,(pos+len(a))/SR))
     byid={l["id"]:l for l in lines}
     events=[dict(c,sample=byid[c["after_line"]]["end_sample"]+round(c["offset_seconds"]*SR)) for c in cues]
-    bank,ambient=prepare(diag/"source-sfx",SR)
     bed,fx,mixed=mix(voice,events,bank,ambient,SR)
+    mark("audio-mix-complete")
     gaps=[windows[i+1][0]-windows[i][1] for i in range(len(windows)-1)]
     pacing={"duration_seconds":total,"speech_window_seconds":sum(b-a for a,b in windows),"mean_interline_gap_seconds":float(np.mean(gaps)),"max_interline_gap_seconds":max(gaps),"passed":max(gaps)<=1.2}
     if not pacing["passed"]:raise RuntimeError("Excessive interline gap")
     print(json.dumps({"pacing":pacing},ensure_ascii=False),flush=True)
     for name,a in [("narration",voice),("ambience",bed),("effects",fx),("mixed",mixed)]:sf.write(diag/(name+".wav"),a,SR,subtype="PCM_16")
     savej(diag/"timeline.json",{"duration":total,"fps":FPS,"sample_rate":SR,"lines":lines,"events":events,"pacing":pacing})
+    mark("render-start")
     base=background();target=out/"scene-paced.mp4"
     p=subprocess.Popen(["ffmpeg","-y","-v","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-i",str(diag/"mixed.wav"),"-c:v","libx264","-threads","4","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","160k","-movflags","+faststart","-t",str(total),str(target)],stdin=subprocess.PIPE)
     thumbs=[]
@@ -272,6 +307,7 @@ def main():
         if p.wait()!=0:raise RuntimeError("FFmpeg failed")
     finally:
         if p.poll() is None:p.kill();p.wait()
+    mark("render-complete")
     sheet=Image.new("RGB",(1152,432))
     for i,im in enumerate(thumbs):sheet.paste(im,((i%3)*384,(i//3)*216))
     sheet.save(out/"contact-sheet.png")
@@ -282,7 +318,10 @@ def main():
     qa.report["source_all_passed"]=source_ok;qa.report["pacing"]=pacing;qa.save()
     # preserve a diagnostic preview without marking it as an approved final.
     run("ffmpeg","-y","-v","error","-ss",str(max(0,total/2-6)),"-i",target,"-t","12","-vf","scale=640:-2","-c:v","libx264","-preset","fast","-c:a","aac",diag/"diagnostic-preview.mp4")
+    mark("final-qa-start")
     qa.verify_video(target,info,total,windows,[x["spoken_text"] for x in lines],voice)
+    mark("final-qa-complete")
+    savej(out/"performance.json",{"elapsed_by_stage_seconds":timings,"cache":qa.report["cache"]})
     if not source_ok or not visual_ok:
         target.unlink(missing_ok=True);qa.fail("Source ASR or visual checks failed");raise RuntimeError("Not approved")
     savej(out/"render-info.json",{"duration":total,"fps":FPS,"resolution":[W,H],"voices":doc["characters"],"dialogue_count":len(lines),"sfx_cues":len(events),"graphics":"procedural Pillow drawing; no image generation","music_and_sfx":"CC0 recorded SFX and ambience; no repetitive synthesized score","pacing":pacing,"audio_channels":2,"qa":"passed","commercial_voice_rights":"not certified"})

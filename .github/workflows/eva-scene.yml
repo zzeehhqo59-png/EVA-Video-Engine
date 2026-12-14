@@ -1,36 +1,83 @@
-name: EVA code-only cinematic scene (natural pacing)
+name: EVA full scene - cached audio and fail-fast
 on:
   push:
     branches: [eva-thai-tts-test]
-    paths: ['eva_scene/**', '.github/workflows/eva-scene.yml']
+    paths: ['eva_scene/scene.json', 'eva_scene/recorded_sfx.py', 'eva_scene/requirements.txt', 'eva_scene/speech_cache.py', 'eva_video/voice_registry.py', 'eva_video/verify_audio.py', '.github/workflows/eva-scene.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: eva-scene-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   scene:
     if: github.ref == 'refs/heads/eva-thai-tts-test'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
+    env:
+      PYTHONUNBUFFERED: '1'
+      EVA_MODEL_EPOCH: '2026-12-14-v1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          repository: zzeehhqo59-png/EVA-Video-Engine
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install existing free rendering stack
+          cache: pip
+          cache-dependency-path: eva_scene/requirements.txt
+      - name: Prepare only missing system tools
+        timeout-minutes: 4
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
-          python -m pip install pillow numpy scipy faster-whisper 'PyThaiTTS==1.0.0' soundfile
-      - name: Check code and timeline
+          if ! command -v ffmpeg || ! command -v fc-query || ! test -f /usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf; then
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 update
+            sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 install -y --no-install-recommends ffmpeg fontconfig fonts-noto-core fonts-dejavu-core
+          fi
+      - uses: actions/cache/restore@v4
+        id: sfx-cache
+        with:
+          path: .eva-cache/sfx
+          key: eva-sfx-v2-${{ hashFiles('eva_scene/recorded_sfx.py') }}
+      - name: Validate SFX before model installation
+        timeout-minutes: 4
         run: |
-          python -m compileall -q eva_scene eva_video
+          python -m pip install --disable-pip-version-check --timeout 25 --retries 1 numpy scipy
+          mkdir -p output-scene/diagnostics
+          PYTHONPATH=eva_scene python -c 'from recorded_sfx import prepare; prepare("output-scene/diagnostics/source-sfx",24000)'
+      - uses: actions/cache/save@v4
+        if: steps.sfx-cache.outputs.cache-hit != 'true'
+        with:
+          path: .eva-cache/sfx
+          key: ${{ steps.sfx-cache.outputs.cache-primary-key }}
+      - name: Install Python rendering stack
+        timeout-minutes: 6
+        run: python -m pip install --disable-pip-version-check --timeout 25 --retries 1 -r eva_scene/requirements.txt
+      - uses: actions/cache/restore@v4
+        id: audio-cache
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            .eva-cache/speech
+          key: eva-audio-v2-${{ runner.os }}-${{ hashFiles('eva_scene/requirements.txt','eva_scene/speech_cache.py','eva_video/voice_registry.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            eva-audio-v2-${{ runner.os }}-${{ hashFiles('eva_scene/requirements.txt','eva_scene/speech_cache.py','eva_video/voice_registry.py') }}-
+      - name: Check core and scene
+        timeout-minutes: 2
+        run: |
+          python -m unittest discover -s eva_core -p 'test_*.py'
           python -m unittest discover -s eva_video -p 'test_*.py'
           python -m unittest discover -s eva_scene -p 'test_*.py'
-      - name: Render and verify paced scene
-        run: python eva_scene/render_scene.py --output output-scene
+      - name: Generate and verify scene (full QA retained)
+        timeout-minutes: 16
+        run: python -u eva_scene/render_scene.py --output output-scene
+      - uses: actions/cache/save@v4
+        if: always() && steps.audio-cache.outcome == 'success'
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            .eva-cache/speech
+          key: ${{ steps.audio-cache.outputs.cache-primary-key }}
       - name: Upload approved scene
         if: success()
         uses: actions/upload-artifact@v4
@@ -41,17 +88,18 @@ jobs:
             output-scene/contact-sheet.png
             output-scene/render-info.json
             output-scene/qa-report.json
-            output-scene/sfx-credits.json
+            output-scene/diagnostics/sfx-credits.json
+            output-scene/performance.json
           if-no-files-found: error
           retention-days: 7
-      - name: Upload diagnostics even on failure
+      - name: Upload diagnostic results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eva-code-only-scene-diagnostics
           path: |
             output-scene/diagnostics/
-            output-scene/contact-sheet.png
             output-scene/qa-report.json
+            output-scene/performance.json
           if-no-files-found: warn
           retention-days: 7
