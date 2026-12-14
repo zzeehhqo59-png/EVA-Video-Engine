@@ -29,8 +29,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install Thai speech engine
-        run: python -m pip install 'PyThaiTTS==1.0.0' soundfile numpy
+      - name: Install Thai speech engine and audio tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install 'PyThaiTTS==1.0.0' soundfile numpy
+          if [ "$ENGINE" = "vachana" ]; then
+            python -m pip install vachanatts
+            python -c 'import vachanatts'
+          fi
+          ffmpeg -version | head -n 1
+          python -c 'import pythaitts, soundfile, numpy'
       - name: Produce and validate audition
         run: |
           mkdir -p output
