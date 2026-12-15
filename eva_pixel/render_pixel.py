@@ -91,6 +91,10 @@ def load_story():
     for scene in doc["scenes"]:
         for l in scene["dialogue"]:
             if l["action"] not in ACTIONS or l["shot"] not in SHOTS:raise ValueError("Unknown action or shot")
+            # Mai yamok can make Thai TTS repeat an entire phrase. Spoken text
+            # must be expanded explicitly by the author; display text stays original.
+            if "ๆ" in l["spoken_text"]:
+                raise ValueError("Unexpanded Thai repetition mark in spoken_text: "+l["id"])
             lines.append(dict(l,beat=scene["id"],chapter=scene["title"],voice=doc["characters"][l["character"]]))
     if len({l["id"] for l in lines})!=len(lines):raise ValueError("Duplicate dialogue")
     return doc,lines

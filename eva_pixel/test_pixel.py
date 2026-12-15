@@ -10,6 +10,30 @@ class PixelTests(unittest.TestCase):
         self.assertTrue(any(e["asset"]=="gong" for e in events))
         self.assertTrue(any(e["asset"]=="clash" for e in events))
         self.assertEqual(tl[-1]["after"]["la"],False)
+    def test_explicit_spoken_repetitions(self):
+        _,lines=load_story()
+        expected={"learning-01":("ลึก ๆ","ลึกลึก"),"learning-06":("ซ้ำ ๆ","ซ้ำซ้ำ"),
+                  "power-05":("ตรง ๆ","ตรงตรง"),"power-07":("จริง ๆ","จริงจริง")}
+        repeated={l["id"] for l in lines if "ๆ" in l["display_text"]}
+        self.assertEqual(repeated,set(expected))
+        for l in lines:
+            self.assertNotIn("ๆ",l["spoken_text"])
+            if l["id"] in expected:
+                before,after=expected[l["id"]]
+                self.assertIn(before,l["display_text"])
+                self.assertEqual(l["spoken_text"],l["display_text"].replace(before,after))
+    def test_reject_unexpanded_repetition(self):
+        import tempfile
+        from unittest.mock import patch
+        import render_pixel
+        doc,_=load_story()
+        doc["scenes"][0]["dialogue"][0]["spoken_text"]="ลองใหม่ ๆ"
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"story.json").write_text(json.dumps(doc,ensure_ascii=False),encoding="utf8")
+            with patch.object(render_pixel,"HERE",root):
+                with self.assertRaisesRegex(ValueError,"Unexpanded Thai repetition"):
+                    render_pixel.load_story()
     def test_original_frames(self):
         art=Art()
         for role in ("lin","mei"):
