@@ -59,12 +59,7 @@ jobs:
       - name: Vendor original CC0 art once; verify Git blob hashes
         timeout-minutes: 4
         run: python -u eva_pixel/vendor_art.py
-      - name: Test actual external art frames and story continuity
-        timeout-minutes: 3
-        run: |
-          python -m unittest discover -s eva_pixel -p 'test_*.py' -v
-          python -u eva_pixel/render_pixel.py --preview-only --output output-pixel
-      - name: Persist original PNGs to authorized branch
+      - name: Persist hash-verified original PNGs to authorized branch
         run: |
           set -euo pipefail
           git add -f assets/pixel
@@ -76,6 +71,11 @@ jobs:
             git commit -m "Vendor original Ninja Adventure CC0 art for RPG pixel demo"
             git push origin HEAD:refs/heads/eva-thai-tts-test
           fi
+      - name: Test actual external art frames and story continuity
+        timeout-minutes: 3
+        run: |
+          python -m unittest discover -s eva_pixel -p 'test_*.py' -v
+          python -u eva_pixel/render_pixel.py --preview-only --output output-pixel
       - uses: actions/cache/restore@v4
         id: audio-cache
         with:

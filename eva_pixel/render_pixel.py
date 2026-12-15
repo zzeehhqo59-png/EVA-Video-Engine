@@ -13,7 +13,7 @@ from speech_cache import SpeechCache,cache_key
 from verify_audio import VoiceQA
 from recorded_sfx import prepare,mix
 from production import plan_segments,render_segmented,make_key
-from text_guard import select_font
+from text_guard import select_font,coverage,missing
 W,H,FPS,SR=1280,720,24,24000
 UNIT=SR//FPS
 TILE=16
@@ -28,16 +28,63 @@ def save(path,data):Path(path).write_text(json.dumps(data,ensure_ascii=False,ind
 def clamp(u):return max(0.,min(1.,u))
 def smooth(u):u=clamp(u);return u*u*(3-2*u)
 def lerp(a,b,u):return a+(b-a)*u
-@lru_cache(maxsize=128)
-def font(size,bold,content):
-    return ImageFont.truetype(select_font(content,(BOLD if bold else FONT,LATIN)),size,layout_engine=ImageFont.Layout.RAQM)
+@lru_cache(maxsize=64)
+def font_file(path,size):
+    return ImageFont.truetype(path,size,layout_engine=ImageFont.Layout.RAQM)
+@lru_cache(maxsize=512)
+def text_runs(content,bold=False):
+    # Keep each contiguous Thai run intact for RAQM shaping, including
+    # vowels and tone marks. Prefer one complete font when possible.
+    paths=(BOLD if bold else FONT,LATIN)
+    try:return ((content,select_font(content,paths)),)
+    except ValueError:pass
+    runs=[]
+    for c in content:
+        path=select_font(c,paths)
+        if runs and runs[-1][1]==path:runs[-1]=(runs[-1][0]+c,path)
+        else:runs.append((c,path))
+    return tuple(runs)
+@lru_cache(maxsize=1024)
+def text_layout(s,size,bold=False):
+    runs=tuple((part,font_file(path,size)) for part,path in text_runs(s,bold))
+    w=sum(f.getlength(part) for part,f in runs)
+    boxes=[f.getbbox(part,anchor="ls") for part,f in runs]
+    top=min((b[1] for b in boxes),default=0)
+    bottom=max((b[3] for b in boxes),default=0)
+    return runs,w,top,bottom
 def text(d,xy,s,size=30,fill="#f3ead6",bold=False,anchor="mm"):
-    d.text(xy,s,font=font(size,bold,s),fill=fill,anchor=anchor)
+    runs,w,top,bottom=text_layout(s,size,bold)
+    x,y=xy
+    if anchor=="mm":x-=w/2
+    elif anchor!="lm":raise ValueError("Unsupported text anchor")
+    y-=(top+bottom)/2
+    for part,f in runs:
+        d.text((x,y),part,font=f,fill=fill,anchor="ls")
+        x+=f.getlength(part)
+@lru_cache(maxsize=256)
+def subtitle_layout(s,max_width=1160):
+    # Fit whole line first, then wrap at existing whitespace or Thai
+    # word boundaries. Never split combining marks or delete text.
+    for size in range(34,23,-1):
+        if text_layout(s,size)[1]<=max_width:return (s,),size
+    from pythainlp.tokenize import word_tokenize
+    words=word_tokenize(s,engine="newmm",keep_whitespace=True)
+    if "".join(words)!=s:raise ValueError("Subtitle tokenizer changed text")
+    for size in range(30,19,-1):
+        rows=[];line=""
+        for word in words:
+            if line and text_layout(line+word,size)[1]>max_width:
+                rows.append(line.rstrip());line=word.lstrip()
+            else:line+=word
+        if line:rows.append(line.rstrip())
+        if len(rows)<=2 and all(text_layout(r,size)[1]<=max_width for r in rows):return tuple(rows),size
+    raise ValueError("Subtitle overflow: "+s)
 def fitted(d,s,max_width=1160):
-    size=34
-    while size>20 and d.textlength(s,font=font(size,False,s))>max_width:size-=1
-    if d.textlength(s,font=font(size,False,s))>max_width:raise ValueError("Subtitle overflow: "+s)
-    return size
+    return subtitle_layout(s,max_width)
+def draw_subtitle(d,s):
+    rows,size=subtitle_layout(s)
+    for i,row in enumerate(rows):
+        text(d,(640,681+(i-(len(rows)-1)/2)*34),row,size)
 def load_story():
     doc=validate_manifest(json.loads((HERE/"story.json").read_text(encoding="utf8")))
     lines=[]
@@ -231,7 +278,7 @@ class Film:
         text(d,(26,19),l["chapter"],20,"#dbc594",anchor="lm")
         if l["start"]<=f<l["speech_end"]:
             s=NAMES[l["character"]]+" : "+l["display_text"]
-            text(d,(640,681),s,fitted(d,s))
+            draw_subtitle(d,s)
         return im
 def decode(path):
     a=np.frombuffer(subprocess.check_output(["ffmpeg","-v","error","-i",str(path),"-ac","1","-ar",str(SR),"-f","f32le","-"],timeout=60),dtype="<f4").copy()
@@ -289,7 +336,7 @@ def main():
     save(diag/"timeline.json",{"fps":FPS,"sample_rate":SR,"lines":timeline,"events":events,"duration_seconds":seconds})
     film=Film(art,timeline,doc,end)
     cuts=[l["start"] for i,l in enumerate(timeline) if i and l["beat"]!=timeline[i-1]["beat"]]+[end]
-    sources=[*HERE.glob("*.py"),*HERE.glob("*.json"),*art.root.glob("*.png"),ROOT/"eva_scene"/"production.py",ROOT/"eva_scene"/"recorded_sfx.py",ROOT/"eva_video"/"verify_audio.py",diag/"mixed.wav",diag/"narration.wav"]
+    sources=[*HERE.glob("*.py"),*HERE.glob("*.json"),*art.root.glob("*.png"),ROOT/"eva_scene"/"production.py",ROOT/"eva_scene"/"recorded_sfx.py",ROOT/"eva_video"/"verify_audio.py",ROOT/"eva_core"/"text_guard.py",Path(FONT),Path(BOLD),Path(LATIN),diag/"mixed.wav",diag/"narration.wav"]
     key=make_key({"timeline":timeline,"fps":FPS,"resolution":[W,H]},sorted(sources))
     target=out/"EVA-RPG-Pixel-Demo.mp4"
     report,info=render_segmented(".eva-cache/pixel-render",key,plan_segments(total,cuts,max_frames=20*FPS),film.frame,diag/"mixed.wav",target,W,H,FPS,film.state)
