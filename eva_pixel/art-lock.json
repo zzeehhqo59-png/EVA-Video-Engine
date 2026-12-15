@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "creator": "Pixel-boy and AAA",
+  "title": "Ninja Adventure Asset Pack",
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://pixel-boy.itch.io/ninja-adventure-asset-pack",
+  "upstream": "https://github.com/pixel-boy/NinjaAdventure",
+  "revision": "6ac78232d5aedcc85ce5f27d060ea92366f7c24a",
+  "files": [
+    {
+      "file": "lin.png",
+      "path": "content/character/samurai_green/samurai_green.png",
+      "git_blob": "b8ccbfe5a0b1400c6f1ef3eb46e88dad67556601"
+    },
+    {
+      "file": "mei.png",
+      "path": "content/character/ninja_blue/sprite.png",
+      "git_blob": "943b76421027181b24ff19d647fbb92c5f5f293b"
+    },
+    {
+      "file": "shadow.png",
+      "path": "content/character/Shadow.png",
+      "git_blob": "29de4b811b5c4ef3139928f78c57a3a29ecda48e"
+    },
+    {
+      "file": "floor.png",
+      "path": "content/map/tileset_floor.png",
+      "git_blob": "abba7bfb065e989962dd1fc74cd1786c613881c9"
+    },
+    {
+      "file": "village.png",
+      "path": "content/map/tileset_village_abandoned.png",
+      "git_blob": "541b26a8567f4c130af1ee6e1b855b609dbd0e1f"
+    },
+    {
+      "file": "sword.png",
+      "path": "content/weapon/big_sword/in_hand.png",
+      "git_blob": "09268fd9509409aff6b2276ff8200c7d1b1f0fde"
+    },
+    {
+      "file": "sword_item.png",
+      "path": "content/weapon/big_sword/sprite.png",
+      "git_blob": "df5202f18ba83887c34d5123af70f8314c17a08b"
+    }
+  ]
+}

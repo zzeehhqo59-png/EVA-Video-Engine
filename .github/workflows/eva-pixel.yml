@@ -1,0 +1,136 @@
+name: EVA RPG Pixel five-minute story demo
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['eva_pixel/**','.github/workflows/eva-pixel.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: eva-pixel-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  pixel:
+    if: github.repository == 'zzeehhqo59-png/EVA-Video-Engine' && github.ref == 'refs/heads/eva-thai-tts-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      PYTHONUNBUFFERED: '1'
+      EVA_MODEL_EPOCH: '2026-12-14-v1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: eva_scene/requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/eva-preview-apt
+          key: eva-preview-apt-v1-${{ runner.os }}-${{ runner.arch }}-noble
+      - name: Prepare renderer system dependencies
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg || ! command -v ffprobe || ! command -v fc-query || ! test -f /usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf; then
+            cache="$HOME/.cache/eva-preview-apt"
+            mkdir -p "$cache/partial"
+            packages=(ffmpeg fontconfig fonts-noto-core fonts-dejavu-core)
+            opts=(-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o "Dir::Cache::archives=$cache")
+            download() {
+              sudo apt-get "${opts[@]}" update &&
+                sudo timeout --kill-after=10s 150s apt-get "${opts[@]}" install -y --download-only --no-install-recommends "${packages[@]}"
+            }
+            if ! download; then
+              sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
+              download
+            fi
+            sudo apt-get "${opts[@]}" install -y --no-download --no-install-recommends "${packages[@]}"
+            sudo chown -R "$(id -u):$(id -g)" "$cache"
+          fi
+      - name: Install rendering and audio QA dependencies
+        timeout-minutes: 8
+        run: python -m pip install --disable-pip-version-check --timeout 25 --retries 1 -r eva_scene/requirements.txt
+      - name: Vendor original CC0 art once; verify Git blob hashes
+        timeout-minutes: 4
+        run: python -u eva_pixel/vendor_art.py
+      - name: Test actual external art frames and story continuity
+        timeout-minutes: 3
+        run: |
+          python -m unittest discover -s eva_pixel -p 'test_*.py' -v
+          python -u eva_pixel/render_pixel.py --preview-only --output output-pixel
+      - name: Persist original PNGs to authorized branch
+        run: |
+          set -euo pipefail
+          git add -f assets/pixel
+          if ! git diff --cached --quiet; then
+            git fetch origin eva-thai-tts-test
+            test "$(git rev-parse origin/eva-thai-tts-test)" = "$GITHUB_SHA"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Vendor original Ninja Adventure CC0 art for RPG pixel demo"
+            git push origin HEAD:refs/heads/eva-thai-tts-test
+          fi
+      - uses: actions/cache/restore@v4
+        id: audio-cache
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            .eva-cache/speech
+          key: eva-audio-v2-${{ runner.os }}-${{ hashFiles('eva_scene/requirements.txt','eva_scene/speech_cache.py','eva_video/voice_registry.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            eva-audio-v2-${{ runner.os }}-${{ hashFiles('eva_scene/requirements.txt','eva_scene/speech_cache.py','eva_video/voice_registry.py') }}-
+      - uses: actions/cache/restore@v4
+        id: render-cache
+        with:
+          path: .eva-cache/pixel-render
+          key: eva-pixel-render-v1-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: eva-pixel-render-v1-${{ runner.os }}-
+      - name: Produce complete Thai-dubbed RPG Pixel story and run full audio QA
+        timeout-minutes: 26
+        run: python -u eva_pixel/render_pixel.py --output output-pixel
+      - uses: actions/cache/save@v4
+        if: always() && steps.audio-cache.outcome == 'success'
+        with:
+          path: |
+            ~/.cache/huggingface/hub
+            .eva-cache/speech
+          key: ${{ steps.audio-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/save@v4
+        if: always() && steps.render-cache.outcome == 'success'
+        with:
+          path: .eva-cache/pixel-render
+          key: ${{ steps.render-cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: eva-rpg-pixel-demo-technical-qa-not-user-approved
+          path: |
+            output-pixel/EVA-RPG-Pixel-Demo.mp4
+            output-pixel/contact-sheet.png
+            output-pixel/render-info.json
+            output-pixel/qa-report.json
+            output-pixel/production-report.json
+            output-pixel/ART-ATTRIBUTION.md
+            output-pixel/SFX-ATTRIBUTION.md
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eva-rpg-pixel-diagnostics
+          path: |
+            output-pixel/pixel-preflight.png
+            output-pixel/contact-sheet.png
+            output-pixel/qa-report.json
+            output-pixel/diagnostics/timeline.json
+            output-pixel/diagnostics/duel-review-not-approved.mp4
+            output-pixel/diagnostics/sfx-credits.json
+            output-pixel/diagnostics/sfx-attribution.txt
+          if-no-files-found: warn
+          retention-days: 7
