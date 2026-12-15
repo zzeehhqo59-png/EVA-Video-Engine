@@ -1,0 +1,42 @@
+name: EVA external AI pixel art model comparison
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['eva_ai_pixel/**','.github/workflows/eva-ai-pixel.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'zzeehhqo59-png/EVA-Video-Engine' && github.ref == 'refs/heads/eva-thai-tts-test'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install isolated CPU inference dependencies
+        timeout-minutes: 8
+        run: |
+          python -m pip install --disable-pip-version-check --timeout 30 --retries 1 torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check --timeout 30 --retries 1 transformers safetensors numpy pillow huggingface_hub sentencepiece
+      - name: Run actual external Solstice model (no API key)
+        timeout-minutes: 16
+        run: python -u eva_ai_pixel/compare.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eva-solstice-native-pixel-concepts-not-production
+          path: output-ai-pixel/
+          if-no-files-found: warn
+          retention-days: 7
