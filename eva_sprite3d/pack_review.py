@@ -58,6 +58,16 @@ def main():
             composite(card,im,(col*300,row*345))
             d.text((col*300+150,row*345+320),f"{'LIN' if role=='hero' else 'MEI'} / {v.replace('_',' ')}",font=font,fill="#353945",anchor="mm")
     card.save(out/"character-turnaround.png")
+    # Large face comparison, rendered by Blender rather than enlarged sprite pixels.
+    close=Image.new("RGB",(3*420,2*460),"#f3ede5");cd=ImageDraw.Draw(close)
+    for row,role in enumerate(("hero","girl")):
+        for col,view in enumerate(("front","three_quarter","profile")):
+            raw=Image.open(root/(role+"-face-"+view+".png"))
+            if raw.mode!="RGBA" or raw.size!=(512,512):raise ValueError("Missing full-resolution portrait")
+            im=outlined(raw).resize((420,420),Image.Resampling.LANCZOS)
+            composite(close,im,(col*420,row*460))
+            cd.text((col*420+210,row*460+437),f"{'LIN' if role=='hero' else 'MEI'} / {view}",font=font,fill="#353945",anchor="mm")
+    close.save(out/"face-detail-review.png")
     # A GIF preview shows both actual animated characters at three-quarter view.
     # Fixed origin, no rescaling individual poses; motion shown in place intentionally.
     frames=[];durations=[]

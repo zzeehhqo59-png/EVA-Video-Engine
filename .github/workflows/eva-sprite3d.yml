@@ -48,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: eva-chibi-original-sprite-review-not-user-approved
+          name: eva-chibi-refined-v2-review-not-user-approved
           path: |
             output-sprite3d/review/
             output-sprite3d/raw/*.blend
@@ -60,6 +60,7 @@ jobs:
           name: eva-chibi-sprite-lab-diagnostics
           path: |
             output-sprite3d/raw/*.json
+            output-sprite3d/raw/*-face-*.png
             output-sprite3d/raw/*/front/idle/*.png
             output-sprite3d/review/
           if-no-files-found: warn
