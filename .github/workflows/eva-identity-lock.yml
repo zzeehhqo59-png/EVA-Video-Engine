@@ -1,0 +1,17 @@
+name: EVA Seed 42 character identity lock
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['assets/seed42/**','eva_ai_pixel/identity_lock.py','eva_ai_pixel/test_identity_lock.py','.github/workflows/eva-identity-lock.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 eva_ai_pixel/identity_lock.py
+      - run: python3 -m unittest discover -s eva_ai_pixel -p test_identity_lock.py -v

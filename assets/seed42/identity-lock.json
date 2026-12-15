@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "seed": 42,
+  "source_run": 49450895768,
+  "source_artifact": 16838276475,
+  "model": "ThalisAI/solstice-62m-pixel-art",
+  "revision": "019dd6b7bd614a035106519164ee51bbfdd831fd",
+  "checkpoint": "pytorch/d62-1211/student-20-step.safetensors",
+  "encoder": "ThalisAI/solstice-prism-60m-t5gemma2b@c1ad9921a0ed90121b46286a9a2f3e2146623a1d",
+  "size": [
+    32,
+    32
+  ],
+  "selection": "Seed 42 selected by user; both roles interpreted as selected references",
+  "commercial_provenance": "not fully reviewed",
+  "characters": {
+    "lin": {
+      "reference": "lin-42.png",
+      "sha256": "95133a235ba53500bf785dfcb0c45c5b3805a6612a4640f749d9cda50107ef6a",
+      "approved_poses": {
+        "idle_front": {
+          "file": "lin-42.png",
+          "sha256": "95133a235ba53500bf785dfcb0c45c5b3805a6612a4640f749d9cda50107ef6a"
+        }
+      },
+      "production_approved": false
+    },
+    "mei": {
+      "reference": "mei-42.png",
+      "sha256": "4bd73d620751db90443e0919b2c920a31b4cc3325d5e2e7d5faadb8744ceb64c",
+      "approved_poses": {
+        "idle_front": {
+          "file": "mei-42.png",
+          "sha256": "4bd73d620751db90443e0919b2c920a31b4cc3325d5e2e7d5faadb8744ceb64c"
+        }
+      },
+      "production_approved": false
+    }
+  }
+}
