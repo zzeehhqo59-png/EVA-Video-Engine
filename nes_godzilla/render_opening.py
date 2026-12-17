@@ -14,10 +14,31 @@ SOURCE="https://allone-works.com/ngc/index.php/2015/06/09/chapter-1-earth-mars/"
 IMAGE="https://allone-works.com/ngc/wp-content/uploads/2015/06/gezoraglitch.png"
 SCENES=[
  {"label":"01 / OPENING","heading":"NES GODZILLA","lines":["เมื่อเกมที่คุ้นเคย","เริ่มกลายเป็นสิ่งแปลกปลอม"],"speech":"ความน่ากลัวของเกมเก่า อาจไม่ได้อยู่ที่สิ่งที่เราเห็น แต่อยู่ที่สิ่งที่ไม่ควรจะเกิดขึ้น","art":False},
- {"label":"02 / EARTH & MARS","heading":"ความผิดปกติ","lines":["ความทรงจำที่คุ้นเคย","กลายเป็นความไม่แน่นอน"],"speech":"เรื่องแต่งของคอสบีแดฟ เริ่มต้นจากเกมก็อดซิลลาบนเครื่องแฟมิคอม ก่อนที่ความผิดปกติจะทำลายความคุ้นเคยของผู้เล่น","art":True},
- {"label":"03 / VISUAL EVIDENCE","heading":"ภาพที่เสียหาย","lines":["สีแดงและตัวอักษรที่ผิดเพี้ยน","ทำให้เราไม่แน่ใจว่าเกิดอะไรขึ้น"],"speech":"ลองสังเกตพื้นที่สีดำ กับเศษภาพสีแดง ภาพนี้ทำให้ข้อผิดพลาดทางเทคนิค ดูเหมือนเป็นสัญญาณของบางสิ่งที่กำลังเปลี่ยนไป","art":True},
- {"label":"04 / THE HORROR","heading":"สิ่งที่ควรจะปลอดภัย","lines":["ความหลอนเกิดจากการทำลาย","กฎของโลกที่เรารู้จัก"],"speech":"จุดเด่นของเรื่องคือการใช้ภาพเกมเป็นหลักฐานสมมุติ ผู้ชมจึงต้องตั้งคำถามกับกฎของเกมไปพร้อมกับผู้เล่น","art":True}
+ {"label":"02 / EARTH & MARS","heading":"ความผิดปกติ","lines":["ความทรงจำที่คุ้นเคย","กลายเป็นความไม่แน่นอน"],"speech":"เรื่องนี้เป็นเรื่องแต่งจากอินเทอร์เน็ต จุดเริ่มต้นคือเกมเก่าของนินเทนโด แต่แล้วเกมที่คุ้นเคยก็เริ่มเปลี่ยนไป","art":True},
+ {"label":"03 / VISUAL EVIDENCE","heading":"ภาพที่เสียหาย","lines":["สีแดงและตัวอักษรที่ผิดเพี้ยน","ทำให้เราไม่แน่ใจว่าเกิดอะไรขึ้น"],"speech":"ลองมองดูภาพบนหน้าจอ สีแดงและสีดำทำให้ภาพดูผิดปกติ ราวกับมีบางอย่างกำลังเปลี่ยนไป","art":True},
+ {"label":"04 / THE HORROR","heading":"สิ่งที่ควรจะปลอดภัย","lines":["ความหลอนเกิดจากการทำลาย","กฎของโลกที่เรารู้จัก"],"speech":"ภาพจากเกมเป็นส่วนสำคัญของเรื่องแต่งนี้ มันทำให้เราเริ่มสงสัยว่า เกมนี้มีอะไรผิดปกติ","art":True}
 ]
+# Natural phrase boundaries; keep on-screen title and original author credit unchanged.
+# The spoken intro avoids stacking difficult foreign names into one breath.
+class OpeningVoiceQA(VoiceQA):
+    MAX_CER=.08
+    def check(self,a,expected,label):
+        base=super().check(a,expected,label)
+        from verify_audio import norm
+        check=self.report["checks"][-1]
+        target,actual=norm(expected),norm(check["recognized"])
+        ending_ok=bool(target) and actual.endswith(target[-6:])
+        ok=bool(base and check["character_error_rate"]<=self.MAX_CER and ending_ok)
+        check.update({"opening_max_cer":self.MAX_CER,"opening_ending_ok":ending_ok,"passed":ok})
+        self.save()
+        print(json.dumps({"label":label,"strict_opening_passed":ok,"ending_ok":ending_ok,"character_error_rate":check["character_error_rate"]},ensure_ascii=False),flush=True)
+        return ok
+
+def speech_parts(s,attempt):
+    # First two attempts use independent clauses; final attempt retains context
+    # in a single synthesis call if clause synthesis causes a recognition error.
+    return s.split(" ") if attempt<2 else [s]
+
 def run(*cmd):
     subprocess.run([str(x) for x in cmd],check=True)
 def decode(p):
@@ -100,7 +121,7 @@ def still(scene,art,path,credit=False):
 def render(output):
     output.mkdir(parents=True,exist_ok=True)
     diag=output/"diagnostics";diag.mkdir(exist_ok=True)
-    qa=VoiceQA(output,SR)
+    qa=OpeningVoiceQA(output,SR)
     try:
         if not features.check("raqm"): raise RuntimeError("Thai shaping unavailable")
         art=get_image(output)
@@ -114,14 +135,21 @@ def render(output):
         clips=[]
         for i,s in enumerate(SCENES):
             for attempt in range(3):
-                p=diag/f"voice-{i:02}-{attempt}.wav"
-                synthesize(s["speech"],"thai_som",p)
-                a=decode(p)
+                parts=[]
+                for j,phrase in enumerate(speech_parts(s["speech"],attempt)):
+                    p=diag/f"voice-{i:02}-{attempt}-{j:02}.wav"
+                    synthesize(phrase,"thai_som",p)
+                    audio=decode(p)
+                    if len(audio)>SR*25: raise ValueError("Unexpected speech length")
+                    if j: parts.append(np.zeros(round(.20*SR),dtype=np.float32))
+                    parts.append(audio)
+                a=np.concatenate(parts)
+                sf.write(diag/f"voice-{i:02}-{attempt}-joined.wav",a,SR,subtype="PCM_16")
                 if qa.check(a,s["speech"],f"source-{i+1}-attempt-{attempt+1}"): break
             else: raise RuntimeError(f"Scene {i+1} failed source QA")
             clips.append(a)
         # Narration-first sample-aligned timeline; generous last hold and credits.
-        lead=int(.65*SR);tail=int(1.0*SR)
+        lead=int(.65*SR);tail=int(1.35*SR)
         counts=[math.ceil((lead+len(a)+tail)*FPS/SR) for a in clips]
         credit_count=8*FPS
         counts.append(credit_count)
