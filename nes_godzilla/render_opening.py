@@ -24,14 +24,39 @@ def decode(p):
     a=np.frombuffer(subprocess.check_output(["ffmpeg","-v","error","-i",str(p),"-ac","1","-ar",str(SR),"-f","f32le","-"]),dtype="<f4").copy()
     if not len(a) or not np.isfinite(a).all() or np.max(np.abs(a))<.005: raise ValueError("Silent/invalid audio")
     return a
+from functools import lru_cache
+
+@lru_cache(maxsize=128)
 def font(n,bold=False,latin=False):
-    if latin: p="/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-    else: p="/usr/share/fonts/truetype/noto/NotoSansThai-"+("Bold" if bold else "Regular")+".ttf"
-    return ImageFont.truetype(p,n)
+    if latin:
+        p="/usr/share/fonts/truetype/dejavu/DejaVuSansMono"+("-Bold" if bold else "")+".ttf"
+    else:
+        p="/usr/share/fonts/truetype/noto/NotoSansThai-"+("Bold" if bold else "Regular")+".ttf"
+    return ImageFont.truetype(p,n,layout_engine=ImageFont.Layout.RAQM)
+
+@lru_cache(maxsize=512)
+def glyph_signature(fsize,bold,latin,ch):
+    mask=font(fsize,bold,latin).getmask(ch)
+    return mask.size,bytes(mask)
+
+def validate_glyphs(s,n,bold,latin):
+    missing=glyph_signature(n,bold,latin,chr(0x10FFFF))
+    for ch in set(s):
+        if ch.isspace():
+            continue
+        if glyph_signature(n,bold,latin,ch)==missing:
+            raise ValueError(f"Missing glyph U+{ord(ch):04X} in {'Latin' if latin else 'Thai'} font: {s}")
+
 def text(d,y,s,n,color="#e5e1db",bold=False,latin=False):
+    # Select Latin automatically even when the caller forgot the flag.
+    # Keep Thai shaping intact; reject unsupported glyphs instead of drawing tofu.
+    latin=latin or not any(0x0E00<=ord(ch)<=0x0E7F for ch in s)
     f=font(n,bold,latin)
     while d.textlength(s,font=f)>940 and n>20:
         n-=1; f=font(n,bold,latin)
+    validate_glyphs(s,n,bold,latin)
+    if d.textlength(s,font=f)>940:
+        raise ValueError("Text exceeds safe width: "+s)
     d.text((W//2,y),s,font=f,fill=color,anchor="mm")
 def get_image(out):
     req=urllib.request.Request(IMAGE,headers={"User-Agent":"Mozilla/5.0 EVA media review"})
@@ -79,6 +104,13 @@ def render(output):
     try:
         if not features.check("raqm"): raise RuntimeError("Thai shaping unavailable")
         art=get_image(output)
+        # Preflight all rendered text and credits BEFORE costly speech generation.
+        # Reuse those exact frames for the final video.
+        for i in range(len(SCENES)+1):
+            png=diag/f"scene-{i:02}.png"
+            still(SCENES[i] if i<len(SCENES) else None,art,png,i==len(SCENES))
+            if i==0: Image.open(png).save(output/"preview.png")
+        print("Visual preflight passed: all scene and credit glyphs validated",flush=True)
         clips=[]
         for i,s in enumerate(SCENES):
             for attempt in range(3):
@@ -106,8 +138,6 @@ def render(output):
         parts=[]
         for i,count in enumerate(counts):
             png=diag/f"scene-{i:02}.png";mp4=diag/f"scene-{i:02}.mp4"
-            still(SCENES[i] if i<len(SCENES) else None,art,png,i==len(SCENES))
-            if i==1: Image.open(png).save(output/"preview.png")
             run("ffmpeg","-hide_banner","-loglevel","error","-y","-loop","1","-framerate",FPS,"-i",png,
                 "-vf",f"fade=t=in:s=0:n=10,fade=t=out:s={count-10}:n=10","-frames:v",count,"-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",mp4)
             parts.append(mp4)
