@@ -1,0 +1,55 @@
+name: NES Godzilla vertical opening QA
+on:
+  push:
+    branches: [eva-thai-tts-test]
+    paths: ['nes_godzilla/**','.github/workflows/nes-godzilla-opening.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nes-godzilla-opening
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install existing EVA audio and render dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
+          python -m pip install pillow numpy scipy faster-whisper 'PyThaiTTS==1.0.0' soundfile
+      - name: Compile and render opening with original Thai Som registry
+        run: |
+          python -m py_compile nes_godzilla/render_opening.py
+          python nes_godzilla/render_opening.py
+      - name: Upload QA-approved opening
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nes-godzilla-opening-verified
+          path: |
+            output/nes-godzilla/nes-godzilla-opening.mp4
+            output/nes-godzilla/preview.png
+            output/nes-godzilla/render-info.json
+            output/nes-godzilla/source.json
+            output/nes-godzilla/qa-report.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nes-godzilla-opening-diagnostics
+          path: |
+            output/nes-godzilla/qa-report.json
+            output/nes-godzilla/source.json
+            output/nes-godzilla/diagnostics/*.wav
+          if-no-files-found: warn
+          retention-days: 7
